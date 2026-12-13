@@ -1,54 +1,52 @@
 #!/usr/bin/env python3
-"""Озвучка пересказов манги через Piper (бесплатно, офлайн, на CPU).
+"""Онлайн-озвучка пересказов манги (нейроголоса Microsoft Edge, бесплатно).
+
+Установка:  pip install edge-tts   (и ffmpeg в системе)
 
 Пример:
     python3 ozvuchka.py text.txt -o recap.mp3
-    python3 ozvuchka.py text.txt -o recap.mp3 --voice denis --speed 1.1
+    python3 ozvuchka.py text.txt -o recap.mp3 --voice svetlana --speed 15
 
-Текст: обычный .txt. Пустая строка между абзацами = пауза подлиннее.
+Текст: обычный .txt. Пустая строка между абзацами = пауза между сценами.
 """
 import argparse
+import asyncio
 import re
 import subprocess
 import sys
-import wave
+import tempfile
 from pathlib import Path
 
-import numpy as np
-from piper import PiperVoice, SynthesisConfig
+import edge_tts
 
-HERE = Path(__file__).resolve().parent
-VOICES = {"irina": "ru_RU-irina-medium", "denis": "ru_RU-denis-medium",
-          "dmitri": "ru_RU-dmitri-medium", "ruslan": "ru_RU-ruslan-medium"}
-
-
-def ensure_voice(name: str) -> Path:
-    vid = VOICES.get(name, name)
-    vdir = HERE / "voices"
-    model = vdir / f"{vid}.onnx"
-    if not model.exists():
-        vdir.mkdir(exist_ok=True)
-        print(f"Скачиваю голос {vid}…", file=sys.stderr)
-        subprocess.run([sys.executable, "-m", "piper.download_voices", vid,
-                        "--data-dir", str(vdir)], check=True)
-    return model
+VOICES = {"dmitry": "ru-RU-DmitryNeural", "svetlana": "ru-RU-SvetlanaNeural"}
 
 
 def clean(text: str) -> str:
-    text = text.replace("…", "...").replace("—", " — ")
-    text = re.sub(r"[*_#>`]", "", text)          # разметка из заметок
-    text = re.sub(r"[ \t]+", " ", text)
-    return text.strip()
+    text = re.sub(r"[*_#>`]", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Озвучка текста (Piper)")
+async def say(text, voice, rate, pitch, out):
+    for attempt in range(4):
+        try:
+            await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(out)
+            return
+        except Exception as e:  # сеть иногда отваливается — пробуем ещё
+            if attempt == 3:
+                raise
+            print(f"  повтор ({e})", file=sys.stderr)
+            await asyncio.sleep(2 * (attempt + 1))
+
+
+async def main():
+    ap = argparse.ArgumentParser(description="Онлайн-озвучка текста")
     ap.add_argument("input", help="txt-файл с текстом ( - = stdin)")
-    ap.add_argument("-o", "--output", default="ozvuchka.mp3", help=".mp3 или .wav")
-    ap.add_argument("--voice", default="denis", help="irina | denis | dmitri | ruslan")
-    ap.add_argument("--speed", type=float, default=1.0, help="1.0 норма, 1.15 быстрее")
-    ap.add_argument("--pause", type=float, default=0.35, help="пауза после предложения, сек")
-    ap.add_argument("--para-pause", type=float, default=0.8, help="пауза между абзацами, сек")
+    ap.add_argument("-o", "--output", default="ozvuchka.mp3")
+    ap.add_argument("--voice", default="dmitry", help="dmitry | svetlana")
+    ap.add_argument("--speed", type=int, default=10, help="в процентах: 0 норма, 15 быстрее, -10 медленнее")
+    ap.add_argument("--pitch", type=int, default=0, help="высота голоса в Гц: -10 ниже, 10 выше")
+    ap.add_argument("--para-pause", type=float, default=0.7, help="пауза между абзацами, сек")
     a = ap.parse_args()
 
     raw = sys.stdin.read() if a.input == "-" else Path(a.input).read_text(encoding="utf-8")
@@ -56,31 +54,30 @@ def main():
     if not paragraphs:
         sys.exit("Пустой текст")
 
-    voice = PiperVoice.load(str(ensure_voice(a.voice)))
-    sr = voice.config.sample_rate
-    cfg = SynthesisConfig(length_scale=1.0 / a.speed, noise_scale=0.667,
-                          noise_w_scale=0.8, sentence_silence=a.pause)
-    gap = np.zeros(int(sr * a.para_pause), dtype=np.int16)
+    voice = VOICES.get(a.voice, a.voice)
+    rate = f"{a.speed:+d}%"
+    pitch = f"{a.pitch:+d}Hz"
 
-    parts = []
-    for i, p in enumerate(paragraphs, 1):
-        print(f"[{i}/{len(paragraphs)}] {p[:60]}…", file=sys.stderr)
-        for chunk in voice.synthesize(p, cfg):
-            parts.append(chunk.audio_int16_array)
-        parts.append(gap)
-    audio = np.concatenate(parts)
+    with tempfile.TemporaryDirectory() as tmp:
+        files = []
+        for i, p in enumerate(paragraphs, 1):
+            print(f"[{i}/{len(paragraphs)}] {p[:60]}…", file=sys.stderr)
+            f = f"{tmp}/{i:04d}.mp3"
+            await say(p, voice, rate, pitch, f)
+            files.append(f)
 
-    out = Path(a.output)
-    wav = out if out.suffix.lower() == ".wav" else out.with_suffix(".tmp.wav")
-    with wave.open(str(wav), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
-        w.writeframes(audio.tobytes())
-    if wav != out:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav),
-                        "-af", "loudnorm=I=-16:TP=-1.5", "-b:a", "128k", str(out)], check=True)
-        wav.unlink()
-    print(f"Готово: {out} ({len(audio) / sr / 60:.1f} мин)", file=sys.stderr)
+        # склейка абзацев с паузами + выравнивание громкости
+        inputs, chains = [], []
+        for i, f in enumerate(files):
+            inputs += ["-i", f]
+            chains.append(f"[{i}:a]aresample=24000,apad=pad_dur={a.para_pause}[a{i}]")
+        joined = "".join(f"[a{i}]" for i in range(len(files)))
+        flt = ";".join(chains) + f";{joined}concat=n={len(files)}:v=0:a=1,loudnorm=I=-16:TP=-1.5[out]"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", flt,
+                        "-map", "[out]", "-ac", "1", "-b:a", "128k", a.output], check=True)
+
+    print(f"Готово: {a.output}", file=sys.stderr)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
