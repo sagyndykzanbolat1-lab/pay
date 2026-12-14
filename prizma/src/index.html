@@ -11,7 +11,7 @@
 :root{color-scheme:dark;--bg:#0d2629;--bg2:#12343a;--panel:#0a1d20;--ink:#eaf3f1;--muted:#93b3b0;--line:#24494f;--accent:#ff7a59;--accent2:#ffa184;--gold:#ffd36b;
   --title:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--body);overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
@@ -43,6 +43,7 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 var(--title);margin:0;letter-spacing:.01e
 .bar{display:flex;align-items:center;gap:12px;padding:12px 16px}
 .bar h2{flex:1;margin:0;font:700 19px/1.15 var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint{display:flex;align-items:center;gap:6px;height:48px;padding:0 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);font-weight:800}
+.hint .ad{display:flex;align-items:center;gap:3px;background:var(--gold);color:#2a1d02;border-radius:8px;padding:1px 7px 1px 6px;font-size:14px}
 .stars-total{font-weight:800;color:var(--gold);display:flex;gap:6px;align-items:center}
 
 /* уровни */
@@ -62,7 +63,7 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 var(--title);margin:0;letter-spacing:.01e
 .tip{margin:0 16px;min-height:48px;text-wrap:pretty;color:var(--muted);font-size:15px;line-height:1.4;display:flex;align-items:center}
 .tip b{color:var(--ink)}
 .stage{flex:1;display:grid;place-items:center;padding:6px 10px;min-height:0}
-#board{touch-action:manipulation;border-radius:20px}
+#board{touch-action:manipulation;border-radius:20px;cursor:pointer}
 .tray{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px 18px}
 .pieces{display:flex;gap:10px}
 .piece{display:flex;align-items:center;gap:8px;height:60px;padding:0 14px 0 8px;border-radius:16px;background:var(--bg2);border:2px solid var(--line);font-weight:800;font-size:18px}
@@ -90,6 +91,30 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 var(--title);margin:0;letter-spacing:.01e
 .toast{position:absolute;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0));margin:auto;max-width:420px;background:#f4faf8;color:#0d2629;border-radius:16px;padding:12px 16px;font-weight:700;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:5}
 .toast.on{opacity:1;transform:none}
 @media (min-height:760px){.tip{min-height:56px}}
+/* широкий экран (компьютер, планшет боком): поле слева, панель справа */
+@media (min-aspect-ratio:5/4) and (min-width:760px) and (min-height:420px){
+  #app{max-width:1280px}
+  #home{flex-direction:row;align-items:stretch}
+  #hero{flex:1 1 55%;width:auto;height:auto;min-height:0;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
+  .home-body{flex:0 0 min(440px,42%);justify-content:center;padding:24px 40px 24px 8px}
+  h1{font-size:clamp(44px,5vw,64px)}
+  .scrollarea{padding:4px 32px 32px}
+  #chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));column-gap:40px;align-items:start}
+  .grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}
+  .lv{font-size:16px;border-radius:12px}
+  .free{grid-column:1/-1;max-width:520px}
+  #play:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto auto auto 1fr;column-gap:8px}
+  #play .bar{grid-column:1/-1}
+  #stage{grid-column:1;grid-row:2/5;padding:4px 10px 18px}
+  #tip{grid-column:2;grid-row:2;margin:8px 20px 0 0;align-items:flex-start;min-height:0}
+  .tray{grid-column:2;grid-row:3;flex-direction:column;align-items:stretch;gap:14px;padding:20px 20px 0 0}
+  .pieces{flex-direction:column}
+  .piece{height:64px}
+  .tools .icon{width:56px;height:56px}
+  .win{grid-column:2;grid-row:2/-1;place-items:start stretch;background:var(--bg);padding:12px 20px 20px 0}
+  .card{padding:20px 16px 16px}
+  .toast{bottom:28px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -98,37 +123,37 @@ h1{font:700 clamp(40px,11vw,56px)/1.05 var(--title);margin:0;letter-spacing:.01e
   <section id="home" class="screen">
     <canvas id="hero" aria-hidden="true"></canvas>
     <div class="home-body">
-      <h1>Призма</h1>
-      <p class="lead">Поставь зеркала так, чтобы свет зажёг все кристаллы.</p>
-      <button id="bPlay" class="btn primary"><span>Играть</span><small id="playSub">Уровень 1</small></button>
-      <button id="bDaily" class="btn"><span>Задача дня</span><small id="dailySub"></small></button>
-      <button id="bLevels" class="btn"><span>Все уровни</span><small id="levelsSub"></small></button>
+      <h1 data-t="title">Призма</h1>
+      <p class="lead" data-t="lead">Поставь зеркала так, чтобы свет зажёг все кристаллы.</p>
+      <button id="bPlay" class="btn primary"><span data-t="play">Играть</span><small id="playSub">Уровень 1</small></button>
+      <button id="bDaily" class="btn"><span data-t="daily">Задача дня</span><small id="dailySub"></small></button>
+      <button id="bLevels" class="btn"><span data-t="levels">Все уровни</span><small id="levelsSub"></small></button>
       <div class="row">
         <span class="stars" id="homeStars"></span>
-        <div class="icons"><button id="bSound" class="icon" aria-label="Звук"></button><button id="bVib" class="icon" aria-label="Вибрация"></button></div>
+        <div class="icons"><button id="bSound" class="icon" data-ta="sound" aria-label="Звук"></button><button id="bVib" class="icon" data-ta="vib" aria-label="Вибрация"></button></div>
       </div>
     </div>
   </section>
 
   <section id="levels" class="screen" hidden>
-    <header class="bar"><button class="icon" id="lBack" aria-label="Назад"></button><h2>Уровни</h2><span class="stars-total" id="starsTotal"></span></header>
+    <header class="bar"><button class="icon" id="lBack" data-ta="back" aria-label="Назад"></button><h2 data-t="levelsH">Уровни</h2><span class="stars-total" id="starsTotal"></span></header>
     <div class="scrollarea" id="chapters"></div>
   </section>
 
   <section id="play" class="screen" hidden>
-    <header class="bar"><button class="icon" id="pBack" aria-label="Назад"></button><h2 id="pTitle"></h2><button class="hint" id="bHint" aria-label="Подсказка"></button></header>
+    <header class="bar"><button class="icon" id="pBack" data-ta="back" aria-label="Назад"></button><h2 id="pTitle"></h2><button class="hint" id="bHint" aria-label="Подсказка"></button></header>
     <p class="tip" id="tip" aria-live="polite"></p>
-    <div class="stage" id="stage"><canvas id="board" tabindex="0" aria-label="Игровое поле: стрелки — выбрать кружок, пробел — поставить или повернуть деталь"></canvas></div>
+    <div class="stage" id="stage"><canvas id="board" tabindex="0" data-ta="board" aria-label="Игровое поле: стрелки — выбрать кружок, пробел — поставить или повернуть деталь"></canvas></div>
     <footer class="tray">
       <div class="pieces" id="pieces"></div>
-      <div class="tools"><button class="icon" id="bUndo" aria-label="Отменить ход"></button><button class="icon" id="bReset" aria-label="Начать заново"></button></div>
+      <div class="tools"><button class="icon" id="bUndo" data-ta="undo" aria-label="Отменить ход"></button><button class="icon" id="bReset" data-ta="reset" aria-label="Начать заново"></button></div>
     </footer>
     <div class="win" id="win" hidden>
       <div class="card" role="dialog" aria-labelledby="wTitle">
         <div class="wstars" id="wStars"></div>
         <h3 id="wTitle">Готово!</h3>
         <p id="wText"></p>
-        <div class="wbtns"><button class="btn" id="wAgain">Ещё раз</button><button class="btn primary" id="wNext">Дальше</button></div>
+        <div class="wbtns"><button class="btn" id="wAgain" data-t="again">Ещё раз</button><button class="btn primary" id="wNext">Дальше</button></div>
       </div>
     </div>
   </section>

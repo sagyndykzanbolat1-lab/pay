@@ -1,4 +1,5 @@
-// Сборка в один файл: node build.js  →  dist/index.html
+// Сборка: node build.js  →  dist/index.html (один файл: артефакт и APK)
+//                        →  dist-web/ + prizma-web.zip (для игровых порталов, с Playgama Bridge)
 const fs = require("fs"), path = require("path");
 const rd = f => fs.readFileSync(path.join(__dirname, f), "utf8");
 const fonts = JSON.parse(rd("fonts/fonts.json"));
@@ -20,3 +21,17 @@ const html = rd("src/index.html")
 fs.mkdirSync(path.join(__dirname, "dist"), { recursive: true });
 fs.writeFileSync(path.join(__dirname, "dist/index.html"), html);
 console.log("dist/index.html", (html.length / 1024).toFixed(0) + " KB,", faces.length, "fonts");
+
+// веб-версия для порталов: тот же файл + Playgama Bridge первым скриптом
+const { execSync } = require("child_process");
+const web = path.join(__dirname, "dist-web");
+fs.rmSync(web, { recursive: true, force: true });
+fs.mkdirSync(web, { recursive: true });
+const webHtml = html.replace("<head>", '<head>\n<script src="./playgama-bridge.js"></script>');
+fs.writeFileSync(path.join(web, "index.html"), webHtml);
+for (const f of ["playgama-bridge.js", "playgama-bridge-config.json"]) fs.copyFileSync(path.join(__dirname, "web", f), path.join(web, f));
+const zip = path.join(__dirname, "release/prizma-web.zip");
+fs.mkdirSync(path.dirname(zip), { recursive: true });
+fs.rmSync(zip, { force: true });
+execSync(`zip -q -X -r "${zip}" index.html playgama-bridge.js playgama-bridge-config.json`, { cwd: web });
+console.log("release/prizma-web.zip", (fs.statSync(zip).size / 1024).toFixed(0) + " KB");

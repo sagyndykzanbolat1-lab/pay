@@ -3,27 +3,106 @@ const E = Engine, T = E.T;
 const $ = id => document.getElementById(id);
 const LV = DATA.levels, CHAPTERS = DATA.chapters, PER = 20;
 const COL = { 1: "#ff4f45", 2: "#37e07a", 3: "#ffd640", 4: "#4c8dff", 5: "#ff5ad8", 6: "#3fe3ff", 7: "#ffffff" };
-const NAMES = { 1: "красный", 2: "зелёный", 3: "жёлтый", 4: "синий", 5: "розовый", 6: "голубой", 7: "белый" };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const STEP = reduce ? 0 : 38;              // мс на клетку, пока луч бежит
-const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
-const TIPS = {
-  0: "Направь луч в кристалл. <b>Нажми на кружок</b> — там появится зеркало.",
-  1: "Нажми на зеркало ещё раз — оно <b>повернётся</b>. Третий раз — уберёшь его.",
-  2: "Кружков больше, чем зеркал. Подумай, какие из них нужны.",
-  20: "Новая деталь — <b>делитель</b>. Он и отражает луч, и пропускает его дальше. Выбери деталь внизу.",
-  40: "Лучи смешиваются: <b>красный + синий = розовый</b>. Точки под кристаллом — цвета, которые ему нужны.",
-  41: "Кристалл горит, только если цвет совпал <b>точно</b>: лишний цвет тоже мешает.",
-  60: "Белый луч — это все цвета сразу. <b>Фильтр</b> пропускает только свой цвет.",
-  80: "<b>Тёмный кристалл</b> нельзя освещать — он гасит всё поле.",
+// ---------------------------------------------------------------- платформа (Playgama Bridge есть только в веб-сборке)
+const BR = window.bridge && typeof window.bridge.initialize === "function" ? window.bridge : null;
+
+// ---------------------------------------------------------------- языки
+const RU_LIKE = ["ru", "be", "kk", "uk", "uz", "ky", "tg", "hy", "az", "tk"];
+const pickLang = c => RU_LIKE.includes(String(c || "").slice(0, 2).toLowerCase()) ? "ru" : "en";
+let LANG = pickLang(new URLSearchParams(location.search).get("lang") || navigator.language);
+const TAP = matchMedia("(pointer: fine)").matches ? "Click" : "Tap";
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
+const STR = {
+  ru: {
+    title: "Призма", lead: "Поставь зеркала так, чтобы свет зажёг все кристаллы.",
+    play: "Играть", daily: "Задача дня", levels: "Все уровни", levelsH: "Уровни",
+    sound: "Звук", vib: "Вибрация", back: "Назад", hint: "Подсказка", undo: "Отменить ход", reset: "Начать заново",
+    board: "Игровое поле: стрелки — выбрать кружок, пробел — поставить или повернуть деталь",
+    again: "Ещё раз", next: "Дальше", done: "Готово!", brilliant: "Блестяще!",
+    chapters: ["Отражение", "Разделение", "Смешение", "Фильтры", "Тьма"],
+    months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+    allDone: "Все пройдены", dailySolved: n => `Решена · серия ${n}`, streakKeep: n => `Серия ${n} — не прерви`,
+    dailyNew: "Новая каждый день", preparing: "Готовлю…", of: (a, b) => `${a} из ${b}`,
+    opensAfter: c => `Откроется после главы ${c}`, levelN: n => `Уровень ${n}`,
+    free: "Свободная игра", freeSolved: n => `решено ${n}`, freeLocked: "после главы 1", freeTitle: n => `Свободная игра · ${n}`,
+    dailyTip: (d, m) => `${d} ${STR.ru.months[m]}: одна задача на сегодня для всех. Реши её, чтобы не прервать серию.`,
+    mirror: "Зеркало", splitter: "Делитель", left: n => `осталось ${n}`,
+    darkHit: "Тёмный кристалл освещён — уведи от него луч.",
+    wrong: "Лишний цвет: кристалл горит, только если цвет совпал точно.",
+    crystals: (a, n) => `Кристаллы: <b>${a} из ${n}</b>`,
+    noPieces: "Детали закончились — убери лишнюю",
+    noHints: "Подсказки закончились. Новая — за каждые 3 уровня и за задачу дня.",
+    plusHint: "+1 подсказка. ", chapterOpen: s => `Открыта глава «${s}».`, toLevels: "К уровням", home: "На главную",
+    streak: n => `+1 подсказка. Серия: ${n} ${plural(n, "день", "дня", "дней")}.`,
+    noHintsWin: "Без подсказок!", oneHint: "С одной подсказкой.", gotIt: "Получилось!",
+    adHint: "Посмотреть рекламу и получить подсказку", adGot: "+1 подсказка!", adFail: "Реклама сейчас недоступна — попробуй чуть позже.",
+    tips: {
+      0: "Направь луч в кристалл. <b>Нажми на кружок</b> — там появится зеркало.",
+      1: "Нажми на зеркало ещё раз — оно <b>повернётся</b>. Третий раз — уберёшь его.",
+      2: "Кружков больше, чем зеркал. Подумай, какие из них нужны.",
+      20: "Новая деталь — <b>делитель</b>. Он и отражает луч, и пропускает его дальше. Выбери деталь внизу.",
+      40: "Лучи смешиваются: <b>красный + синий = розовый</b>. Точки под кристаллом — цвета, которые ему нужны.",
+      41: "Кристалл горит, только если цвет совпал <b>точно</b>: лишний цвет тоже мешает.",
+      60: "Белый луч — это все цвета сразу. <b>Фильтр</b> пропускает только свой цвет.",
+      80: "<b>Тёмный кристалл</b> нельзя освещать — он гасит всё поле.",
+    },
+  },
+  en: {
+    title: "Prizma", lead: "Place the mirrors so the light ignites every crystal.",
+    play: "Play", daily: "Daily puzzle", levels: "All levels", levelsH: "Levels",
+    sound: "Sound", vib: "Vibration", back: "Back", hint: "Hint", undo: "Undo", reset: "Restart",
+    board: "Game board: arrow keys pick a circle, space places or rotates a piece",
+    again: "Again", next: "Next", done: "Done!", brilliant: "Brilliant!",
+    chapters: ["Reflection", "Splitting", "Mixing", "Filters", "Darkness"],
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    allDone: "All cleared", dailySolved: n => `Solved · streak ${n}`, streakKeep: n => `Streak ${n} — keep it up`,
+    dailyNew: "New every day", preparing: "Preparing…", of: (a, b) => `${a} of ${b}`,
+    opensAfter: c => `Unlocks after chapter ${c}`, levelN: n => `Level ${n}`,
+    free: "Free play", freeSolved: n => `${n} solved`, freeLocked: "after chapter 1", freeTitle: n => `Free play · ${n}`,
+    dailyTip: (d, m) => `${STR.en.months[m]} ${d}: one puzzle for everyone today. Solve it to keep your streak.`,
+    mirror: "Mirror", splitter: "Splitter", left: n => `${n} left`,
+    darkHit: "A dark crystal is lit — steer the beam away from it.",
+    wrong: "Extra colour: a crystal glows only when the colour matches exactly.",
+    crystals: (a, n) => `Crystals: <b>${a} of ${n}</b>`,
+    noPieces: "Out of pieces — remove one first",
+    noHints: "No hints left. You get one for every 3 levels and for the daily puzzle.",
+    plusHint: "+1 hint. ", chapterOpen: s => `Chapter “${s}” unlocked.`, toLevels: "To levels", home: "Home",
+    streak: n => `+1 hint. Streak: ${n} ${n === 1 ? "day" : "days"}.`,
+    noHintsWin: "No hints used!", oneHint: "With one hint.", gotIt: "Solved!",
+    adHint: "Watch an ad to get a hint", adGot: "+1 hint!", adFail: "No ad available right now — try again a bit later.",
+    tips: {
+      0: `Guide the beam into the crystal. <b>${TAP} a circle</b> — a mirror appears there.`,
+      1: `${TAP} the mirror again to <b>rotate</b> it. A third ${TAP.toLowerCase()} removes it.`,
+      2: "There are more circles than mirrors. Think about which ones you need.",
+      20: "New piece — the <b>splitter</b>. It reflects the beam and lets it pass through. Pick a piece below.",
+      40: "Beams mix: <b>red + blue = pink</b>. The dots under a crystal show the colours it needs.",
+      41: "A crystal glows only on an <b>exact</b> colour match: an extra colour spoils it too.",
+      60: "A white beam is every colour at once. A <b>filter</b> lets only its own colour through.",
+      80: "A <b>dark crystal</b> must stay unlit — lighting it puts out the whole board.",
+    },
+  },
 };
+const t = (k, ...a) => { const v = STR[LANG][k] ?? STR.ru[k]; return typeof v === "function" ? v(...a) : v; };
+const chap = i => t("chapters")[i] ?? CHAPTERS[i];
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-ta]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.ta)); });
+}
 
 // ---------------------------------------------------------------- сохранение
 const KEY = "prizma-v1";
 const save = { done: {}, hints: 3, sound: true, vib: true, daily: {}, streak: { n: 0, last: "" }, free: 0, cleared: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { }
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
+const store = () => {
+  const s = JSON.stringify(save);
+  try { localStorage.setItem(KEY, s); } catch (e) { }
+  if (BR) try { BR.storage.set(KEY, s).catch(() => { }); } catch (e) { }
+};
 
 // ---------------------------------------------------------------- иконки
 const ic = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -36,13 +115,14 @@ const ICON = {
   mute: ic('<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>'),
   vib: ic('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>'),
   lock: ic('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>', 18),
+  play: '<svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z" fill="currentColor"/></svg>',
 };
 const star = (on, s = 12) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${on ? "#ffd36b" : "#2b5157"}"/></svg>`;
 
 // ---------------------------------------------------------------- звук и вибрация
-let ac = null;
+let ac = null, extMute = false;             // extMute: реклама, пауза платформы или вкладка скрыта
 function audio() {
-  if (!save.sound) return null;
+  if (!save.sound || extMute) return null;
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { ac = null; }
   return ac;
 }
@@ -65,6 +145,37 @@ const sfx = {
   dark: () => { tone(220, 0.5, 0.08, "sawtooth"); tone(110, 0.6, 0.06, "sine", 0.05) },
   win: () => [0, 2, 4, 7].forEach((k, j) => bell(SCALE[k], j * 0.11, 0.1)),
 };
+function setExtMute(m) {
+  extMute = m;
+  if (ac) try { m || !save.sound ? ac.suspend() : ac.resume(); } catch (e) { }
+}
+let platAudio = true;                        // звук разрешён платформой (реклама, пауза)
+document.addEventListener("visibilitychange", () => setExtMute(document.hidden || !platAudio));
+// ---------------------------------------------------------------- реклама и сообщения платформе
+const msg = (m, d) => { if (BR) try { BR.platform.sendMessage(m, d).catch(() => { }); } catch (e) { } };
+const canReward = () => !!(BR && BR.advertisement.isRewardedSupported);
+function interstitial() { if (BR && BR.advertisement.isInterstitialSupported) try { BR.advertisement.showInterstitial(); } catch (e) { } }
+let rewardWait = false, rewardGot = false;
+function rewardedHint() {
+  if (rewardWait) return;
+  rewardWait = true; rewardGot = false;
+  try { BR.advertisement.showRewarded(); } catch (e) { rewardWait = false; toast(t("adFail")); }
+}
+function onRewarded(st) {
+  if (!rewardWait) return;
+  if (st === "rewarded" && !rewardGot) { rewardGot = true; save.hints++; store(); }
+  if (st === "closed" || st === "failed") {
+    rewardWait = false;
+    if (rewardGot) { toast(t("adGot")); if (G && !G.solved && screen === "play") hint(); else if (G) renderTray(); }
+    else if (st === "failed") toast(t("adFail"));
+  }
+}
+// игровой процесс идёт: экран игры, уровень не решён, платформа не на паузе
+let playing = false, paused = false;
+function syncPlaying() {
+  const want = screen === "play" && !!G && !G.solved && !paused;
+  if (want !== playing) { playing = want; msg(want ? "gameplay_started" : "gameplay_stopped"); }
+}
 const vib = p => { if (save.vib && navigator.vibrate) try { navigator.vibrate(p) } catch (e) { } };
 
 // ---------------------------------------------------------------- экраны
@@ -72,6 +183,7 @@ let screen = "home";
 function show(id) {
   for (const s of ["home", "levels", "play"]) $(s).hidden = s !== id;
   screen = id;
+  syncPlaying();
   if (id === "home") renderHome();
   if (id === "levels") renderLevels();
   if (id === "play") layout();
@@ -90,11 +202,11 @@ const freeOpen = () => !!save.done[PER - 1];
 function renderHome() {
   const n = nextLevel();
   const all = Object.keys(save.done).length === LV.length;
-  $("playSub").textContent = all ? "Все пройдены" : `${CHAPTERS[Math.floor(n / PER)]} · ${n % PER + 1}`;
+  $("playSub").textContent = all ? t("allDone") : `${chap(Math.floor(n / PER))} · ${n % PER + 1}`;
   const td = today(), dd = save.daily[td];
-  $("dailySub").textContent = dd ? `Решена · серия ${save.streak.n}` : (save.streak.n && save.streak.last === dayBefore(td) ? `Серия ${save.streak.n} — не прерви` : "Новая каждый день");
-  $("levelsSub").textContent = `${Object.keys(save.done).length} из ${LV.length}`;
-  $("homeStars").innerHTML = `${star(true, 18)} ${totalStars()} из ${LV.length * 3}`;
+  $("dailySub").textContent = dd ? t("dailySolved", save.streak.n) : (save.streak.n && save.streak.last === dayBefore(td) ? t("streakKeep", save.streak.n) : t("dailyNew"));
+  $("levelsSub").textContent = t("of", Object.keys(save.done).length, LV.length);
+  $("homeStars").innerHTML = `${star(true, 18)} ${t("of", totalStars(), LV.length * 3)}`;
   $("bSound").innerHTML = save.sound ? ICON.sound : ICON.mute; $("bSound").classList.toggle("off", !save.sound);
   $("bVib").innerHTML = ICON.vib; $("bVib").classList.toggle("off", !save.vib);
   drawHero();
@@ -107,12 +219,12 @@ function renderLevels() {
     const ids = Array.from({ length: PER }, (_, k) => c * PER + k);
     const st = ids.reduce((a, i) => a + starsOf(i), 0);
     const open = unlocked(c * PER);
-    return `<div class="chap"><h3>${c + 1}. ${name}</h3><div class="meta"><span>${open ? `${ids.filter(i => save.done[i]).length} из ${PER}` : `Откроется после главы ${c}`}</span><span>${star(true, 14).replace("<svg", '<svg style="display:inline;vertical-align:-2px"')} ${st} из ${PER * 3}</span></div>
+    return `<div class="chap"><h3>${c + 1}. ${chap(c)}</h3><div class="meta"><span>${open ? t("of", ids.filter(i => save.done[i]).length, PER) : t("opensAfter", c)}</span><span>${star(true, 14).replace("<svg", '<svg style="display:inline;vertical-align:-2px"')} ${t("of", st, PER * 3)}</span></div>
       <div class="grid">${ids.map(i => {
         const s = starsOf(i), ok = unlocked(i);
-        return `<button class="lv ${s ? "done" : ""} ${i === nx && ok && !s ? "next" : ""}" data-lv="${i}" ${ok ? "" : "disabled"} aria-label="Уровень ${i + 1}">${ok ? i % PER + 1 : ICON.lock}<span class="st">${s ? [1, 2, 3].map(k => star(k <= s, 11)).join("") : ""}</span></button>`;
+        return `<button class="lv ${s ? "done" : ""} ${i === nx && ok && !s ? "next" : ""}" data-lv="${i}" ${ok ? "" : "disabled"} aria-label="${t("levelN", i + 1)}">${ok ? i % PER + 1 : ICON.lock}<span class="st">${s ? [1, 2, 3].map(k => star(k <= s, 11)).join("") : ""}</span></button>`;
       }).join("")}</div></div>`;
-  }).join("") + `<button class="btn free" id="bFree" ${freeOpen() ? "" : "disabled"}><span>Свободная игра</span><small>${freeOpen() ? `решено ${save.free}` : "после главы 1"}</small></button>`;
+  }).join("") + `<button class="btn free" id="bFree" ${freeOpen() ? "" : "disabled"}><span>${t("free")}</span><small>${freeOpen() ? t("freeSolved", save.free) : t("freeLocked")}</small></button>`;
 }
 
 // ---------------------------------------------------------------- игра
@@ -126,9 +238,10 @@ function openGame(kind, idx, lv) {
   G = { kind, idx, lv, L, place: new Uint8Array(lv.w * lv.h), hist: [], hintsUsed: 0, sel: lv.inv[0] > 0 ? 0 : 1, solved: false,
     cursor: L.sockets[0], segs: [], keys: new Set(), lit: new Set(), events: [], parts: [], flash: null, hintAt: null, kbd: false, winAt: 0 };
   $("win").hidden = true;
-  $("pTitle").textContent = kind === "level" ? `${CHAPTERS[lv.ch]} · ${idx % PER + 1}` : kind === "daily" ? "Задача дня" : `Свободная игра · ${idx + 1}`;
-  G.tip = kind === "level" ? TIPS[idx] || "" : kind === "daily" ? `${new Date().getDate()} ${MONTHS[new Date().getMonth()]}: одна задача на сегодня для всех. Реши её, чтобы не прервать серию.` : "";
+  $("pTitle").textContent = kind === "level" ? `${chap(lv.ch)} · ${idx % PER + 1}` : kind === "daily" ? t("daily") : t("freeTitle", idx + 1);
+  G.tip = kind === "level" ? t("tips")[idx] || "" : kind === "daily" ? t("dailyTip", new Date().getDate(), new Date().getMonth()) : "";
   show("play");
+  if (kind === "level") msg("level_started", { level: idx + 1 });
   update(true);
 }
 
@@ -141,23 +254,25 @@ function remaining() {
 function renderTray() {
   const r = remaining(), inv = G.lv.inv;
   $("pieces").innerHTML = [0, 1].filter(k => inv[k] > 0).map(k =>
-    `<button class="piece ${G.sel === k && inv[0] > 0 && inv[1] > 0 ? "sel" : ""} ${r[k] ? "" : "empty"}" data-k="${k}" aria-label="${k ? "Делитель" : "Зеркало"}: осталось ${r[k]}"><canvas width="88" height="88"></canvas><span>${r[k]}</span></button>`).join("");
+    `<button class="piece ${G.sel === k && inv[0] > 0 && inv[1] > 0 ? "sel" : ""} ${r[k] ? "" : "empty"}" data-k="${k}" aria-label="${t(k ? "splitter" : "mirror")}: ${t("left", r[k])}"><canvas width="88" height="88"></canvas><span>${r[k]}</span></button>`).join("");
   $("pieces").querySelectorAll(".piece canvas").forEach(c => {
     const k = +c.parentNode.dataset.k, g = c.getContext("2d");
     g.scale(2, 2); drawPiece(g, 22, 22, 50, k ? 3 : 1, false);
   });
-  $("bHint").innerHTML = `${ICON.bulb}<b>${save.hints}</b>`;
+  const ad = save.hints <= 0 && canReward();
+  $("bHint").innerHTML = ad ? `${ICON.bulb}<b class="ad">${ICON.play}+1</b>` : `${ICON.bulb}<b>${save.hints}</b>`;
+  $("bHint").setAttribute("aria-label", ad ? t("adHint") : `${t("hint")}: ${save.hints}`);
 }
 
 function setTip() {
   const tr = G.tr, n = G.L.targets.length;
-  let t = G.tip;
-  if (!t || G.hist.length > 2) {
-    if (tr.darkHit) t = "Тёмный кристалл освещён — уведи от него луч.";
-    else if (tr.wrong) t = `Лишний цвет: кристалл горит, только если цвет совпал точно.`;
-    else t = `Кристаллы: <b>${tr.ok} из ${n}</b>`;
+  let tx = G.tip;
+  if (!tx || G.hist.length > 2) {
+    if (tr.darkHit) tx = t("darkHit");
+    else if (tr.wrong) tx = t("wrong");
+    else tx = t("crystals", tr.ok, n);
   }
-  $("tip").innerHTML = `<span>${t}</span>`;
+  $("tip").innerHTML = `<span>${tx}</span>`;
 }
 
 function update(initial) {
@@ -201,7 +316,7 @@ function act(i) {
   if (!p) {
     const r = remaining();
     let k = r[G.sel] > 0 ? G.sel : r[1 - G.sel] > 0 ? 1 - G.sel : -1;
-    if (k < 0 || !G.lv.inv[k]) { sfx.no(); vib(40); $("pieces").classList.remove("shake"); void $("pieces").offsetWidth; $("pieces").classList.add("shake"); toast("Детали закончились — убери лишнюю"); return; }
+    if (k < 0 || !G.lv.inv[k]) { sfx.no(); vib(40); $("pieces").classList.remove("shake"); void $("pieces").offsetWidth; $("pieces").classList.add("shake"); toast(t("noPieces")); return; }
     np = k ? 3 : 1; sfx.put();
   } else if (p === 1 || p === 3) { np = p + 1; sfx.rot(); }
   else { np = 0; sfx.off(); }
@@ -222,7 +337,7 @@ function reset() {
 
 function hint() {
   if (G.solved) return;
-  if (save.hints <= 0) { toast("Подсказки закончились. Новая — за каждые 3 уровня и за задачу дня."); return; }
+  if (save.hints <= 0) { if (canReward()) rewardedHint(); else toast(t("noHints")); return; }
   const sol = new Map(G.lv.sol), typ = p => p ? (p <= 2 ? 0 : 1) : -1;
   let fix = null;
   for (const i of G.L.sockets) {
@@ -245,28 +360,29 @@ function win() {
   const stars = G.hintsUsed === 0 ? 3 : G.hintsUsed === 1 ? 2 : 1;
   sfx.win(); vib([20, 60, 20]);
   for (const i of G.L.targets) burst(i, COL[G.L.cells[i].c], 26);
-  let text = "", next = "Дальше";
+  let text = "", next = t("next");
   if (G.kind === "level") {
     const first = !save.done[G.idx];
     save.done[G.idx] = Math.max(save.done[G.idx] || 0, stars);
-    if (first) { save.cleared++; if (save.cleared % 3 === 0) { save.hints++; text = "+1 подсказка. "; } }
-    if (G.idx === LV.length - 1) next = "К уровням";
-    else if ((G.idx + 1) % PER === 0) text += `Открыта глава «${CHAPTERS[(G.idx + 1) / PER]}».`;
+    if (first) { save.cleared++; if (save.cleared % 3 === 0) { save.hints++; text = t("plusHint"); } }
+    if (G.idx === LV.length - 1) next = t("toLevels");
+    else if ((G.idx + 1) % PER === 0) text += t("chapterOpen", chap((G.idx + 1) / PER));
+    msg("level_completed", { level: G.idx + 1 });
   } else if (G.kind === "daily") {
     const td = today();
     if (!save.daily[td]) {
       save.streak.n = save.streak.last === dayBefore(td) ? save.streak.n + 1 : 1;
       save.streak.last = td; save.hints++;
-      text = `+1 подсказка. Серия: ${save.streak.n} ${plural(save.streak.n, "день", "дня", "дней")}.`;
+      text = t("streak", save.streak.n);
     }
     save.daily[td] = Math.max(save.daily[td] || 0, stars);
-    next = "На главную";
+    next = t("home");
   } else { save.free++; }
-  store();
-  if (!text) text = stars === 3 ? "Без подсказок!" : stars === 2 ? "С одной подсказкой." : "Получилось!";
+  store(); syncPlaying();
+  if (!text) text = stars === 3 ? t("noHintsWin") : stars === 2 ? t("oneHint") : t("gotIt");
   setTimeout(() => {
     $("wStars").innerHTML = [1, 2, 3].map(k => star(k <= stars, 46)).join("");
-    $("wTitle").textContent = stars === 3 ? "Блестяще!" : "Готово!";
+    $("wTitle").textContent = stars === 3 ? t("brilliant") : t("done");
     $("wText").textContent = text;
     $("wNext").textContent = next;
     $("win").hidden = false;
@@ -274,9 +390,9 @@ function win() {
   }, reduce ? 0 : 650);
   renderTray();
 }
-const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
-
 function goNext() {
+  // межуровневая реклама: только между уровнями, не раньше 4-го; частоту ещё ограничивает сам Bridge
+  if (G.solved && (G.kind !== "level" || G.idx >= 3)) interstitial();
   if (G.kind === "level") { if (G.idx < LV.length - 1) openGame("level", G.idx + 1, LV[G.idx + 1]); else show("levels"); }
   else if (G.kind === "daily") show("home");
   else startFree();
@@ -305,7 +421,7 @@ function startDaily() {
   const d = new Date();
   const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   const hard = [0.75, 0.25, 0.35, 0.45, 0.55, 0.65, 0.85][d.getDay()];
-  $("dailySub").textContent = "Готовлю…";
+  $("dailySub").textContent = t("preparing");
   setTimeout(() => openGame("daily", 0, makeLevel(seed, hard)), 30);
 }
 function startFree() {
@@ -643,7 +759,7 @@ function appBack() {
 window.appBack = appBack;
 
 const ro = new ResizeObserver(() => { if (screen === "play") layout(); else if (screen === "home") drawHero(); });
-ro.observe(document.body);
+ro.observe(document.body); ro.observe(hero);
 
 // состояние для горячей перезагрузки страницы
 window.claude?.hot?.snapshot?.(() => ({ screen, game: G && !G.solved ? { kind: G.kind, idx: G.idx, lv: G.lv, place: Array.from(G.place), hintsUsed: G.hintsUsed } : null }));
@@ -654,6 +770,33 @@ function start(data) {
     G.place.set(data.game.place); G.hintsUsed = data.game.hintsUsed || 0; G.keys = new Set(); update(true);
   } else show(data.screen === "levels" ? "levels" : "home");
 }
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__prizma = { get G() { return G; }, save, openGame, LV };
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+async function boot() {
+  if (!BR) {
+    applyLang();
+    window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+    return;
+  }
+  try { await BR.initialize(); } catch (e) { }
+  try { if (!new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
+  try {
+    let v = await BR.storage.get(KEY);
+    if (typeof v === "string") v = JSON.parse(v);
+    // облачное сохранение важнее, если в нём не меньше пройденных уровней
+    if (v && typeof v === "object" && Object.keys(v.done || {}).length >= Object.keys(save.done).length) Object.assign(save, v);
+  } catch (e) { }
+  try {
+    const EV = BR.EVENT_NAME;
+    BR.advertisement.on(EV.REWARDED_STATE_CHANGED, onRewarded);
+    BR.platform.on(EV.AUDIO_STATE_CHANGED, on => { platAudio = !!on; setExtMute(!platAudio || document.hidden); });
+    BR.platform.on(EV.PAUSE_STATE_CHANGED, p => { paused = !!p; syncPlaying(); });
+    platAudio = BR.platform.isAudioEnabled !== false; setExtMute(!platAudio || document.hidden);
+  } catch (e) { }
+  applyLang();
+  start({});
+  requestAnimationFrame(() => msg("game_ready"));
+}
+boot();
+window.__prizma = { get G() { return G; }, save, openGame, LV, onRewarded, refresh: () => update(true), get state() { return { playing, paused, screen, platAudio, extMute }; } };
 }
