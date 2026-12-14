@@ -21,7 +21,7 @@ const FINE = matchMedia("(pointer: fine)").matches;
 const STR = {
   ru: {
     title: "Толкай!", tagline: "Сталкивай соперников в воду, ешь ягоды и стань самым большим на тонущем острове.",
-    play: "Играть", skins: "Скины", back: "Назад", sound: "Звук", exit: "В меню", dash: "Рывок",
+    langBtn: "Язык: русский. Нажми — English", play: "Играть", skins: "Скины", back: "Назад", sound: "Звук", exit: "В меню", dash: "Рывок",
     best: n => `Рекорд: ${n}`, bestS: "Рекорд", size: "Размер", kills: "Столкнул",
     sinking: "Остров тонет!", last30: "30 секунд!", you: "Ты",
     fell: "Ты в воде!", deadBy: n => `Тебя столкнул ${n}.`, deadSelf: "Осторожно с краем острова!",
@@ -35,7 +35,7 @@ const STR = {
   },
   en: {
     title: "Bump Island", tagline: "Bump rivals into the sea, eat berries and become the biggest on a sinking island.",
-    play: "Play", skins: "Skins", back: "Back", sound: "Sound", exit: "Menu", dash: "Dash",
+    langBtn: "Language: English. Tap — русский", play: "Play", skins: "Skins", back: "Back", sound: "Sound", exit: "Menu", dash: "Dash",
     best: n => `Best: ${n}`, bestS: "Best", size: "Size", kills: "Bumped",
     sinking: "The island is sinking!", last30: "30 seconds!", you: "You",
     fell: "Splash!", deadBy: n => `${n} bumped you off.`, deadSelf: "Watch the edge of the island!",
@@ -146,6 +146,7 @@ const ICON = {
 };
 
 function renderHome() {
+  $("bLang").textContent = LANG === "ru" ? "EN" : "RU"; $("bLang").hidden = !!FORCED;
   $("coinsH").textContent = save.coins;
   $("bestH").textContent = save.best ? t("best", save.best) : "";
   $("bSound").innerHTML = save.sound ? ICON.sound : ICON.mute; $("bSound").classList.toggle("off", !save.sound);
@@ -733,6 +734,10 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- кнопки
+$("bLang").onclick = () => {
+  LANG = LANG === "ru" ? "en" : "ru"; save.lang = LANG; store(); sfx.click();
+  applyLang(); newWorld("demo"); renderHome();
+};
 $("bSound").onclick = () => { save.sound = !save.sound; store(); renderHome(); if (save.sound) { setExtMute(extMute); sfx.click(); } else if (ac) ac.suspend(); };
 $("bPlay").onclick = () => { sfx.click(); startRound(); };
 $("bShop").onclick = () => { sfx.click(); show("shop"); };
@@ -759,7 +764,7 @@ async function boot() {
   resize();
   if (BR) {
     try { await BR.initialize(); } catch (e) { }
-    try { if (!FORCED && !new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
+    try { if (!FORCED && !save.lang && !new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
     try {
       let v = await BR.storage.get(KEY);
       if (typeof v === "string") v = JSON.parse(v);
@@ -774,6 +779,7 @@ async function boot() {
     } catch (e) { }
   }
   if (!save.owned.includes(save.skin)) save.skin = 0;
+  if (!FORCED && (save.lang === "ru" || save.lang === "en")) LANG = save.lang;
   applyLang();
   newWorld("demo");
   show("home");

@@ -42,6 +42,8 @@ h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow
 .coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc93d 45%,#e39a00);box-shadow:inset 0 0 0 2px #d48a00;flex:none}
 .icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff;border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
 .icon.off{opacity:.5}
+.icons{display:flex;gap:10px}
+.icon.lang{font:700 15px/1 var(--title);color:var(--ink)}
 
 /* главное меню */
 #home{background:radial-gradient(60% 55% at 50% 50%,rgba(6,45,62,.5),rgba(6,45,62,0))}
@@ -115,7 +117,7 @@ h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow
 <canvas id="cv"></canvas>
 
 <section id="home" class="layer">
-  <div class="top"><span class="pill"><i class="coin"></i><b id="coinsH">0</b></span><button class="icon" id="bSound" data-ta="sound"></button></div>
+  <div class="top"><span class="pill"><i class="coin"></i><b id="coinsH">0</b></span><div class="icons"><button class="icon lang" id="bLang" data-ta="langBtn"></button><button class="icon" id="bSound" data-ta="sound"></button></div></div>
   <div class="menu">
     <h1 data-t="title">Толкай!</h1>
     <p class="tag" data-t="tagline"></p>
@@ -198,7 +200,7 @@ const FINE = matchMedia("(pointer: fine)").matches;
 const STR = {
   ru: {
     title: "Толкай!", tagline: "Сталкивай соперников в воду, ешь ягоды и стань самым большим на тонущем острове.",
-    play: "Играть", skins: "Скины", back: "Назад", sound: "Звук", exit: "В меню", dash: "Рывок",
+    langBtn: "Язык: русский. Нажми — English", play: "Играть", skins: "Скины", back: "Назад", sound: "Звук", exit: "В меню", dash: "Рывок",
     best: n => `Рекорд: ${n}`, bestS: "Рекорд", size: "Размер", kills: "Столкнул",
     sinking: "Остров тонет!", last30: "30 секунд!", you: "Ты",
     fell: "Ты в воде!", deadBy: n => `Тебя столкнул ${n}.`, deadSelf: "Осторожно с краем острова!",
@@ -212,7 +214,7 @@ const STR = {
   },
   en: {
     title: "Bump Island", tagline: "Bump rivals into the sea, eat berries and become the biggest on a sinking island.",
-    play: "Play", skins: "Skins", back: "Back", sound: "Sound", exit: "Menu", dash: "Dash",
+    langBtn: "Language: English. Tap — русский", play: "Play", skins: "Skins", back: "Back", sound: "Sound", exit: "Menu", dash: "Dash",
     best: n => `Best: ${n}`, bestS: "Best", size: "Size", kills: "Bumped",
     sinking: "The island is sinking!", last30: "30 seconds!", you: "You",
     fell: "Splash!", deadBy: n => `${n} bumped you off.`, deadSelf: "Watch the edge of the island!",
@@ -323,6 +325,7 @@ const ICON = {
 };
 
 function renderHome() {
+  $("bLang").textContent = LANG === "ru" ? "EN" : "RU"; $("bLang").hidden = !!FORCED;
   $("coinsH").textContent = save.coins;
   $("bestH").textContent = save.best ? t("best", save.best) : "";
   $("bSound").innerHTML = save.sound ? ICON.sound : ICON.mute; $("bSound").classList.toggle("off", !save.sound);
@@ -910,6 +913,10 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- кнопки
+$("bLang").onclick = () => {
+  LANG = LANG === "ru" ? "en" : "ru"; save.lang = LANG; store(); sfx.click();
+  applyLang(); newWorld("demo"); renderHome();
+};
 $("bSound").onclick = () => { save.sound = !save.sound; store(); renderHome(); if (save.sound) { setExtMute(extMute); sfx.click(); } else if (ac) ac.suspend(); };
 $("bPlay").onclick = () => { sfx.click(); startRound(); };
 $("bShop").onclick = () => { sfx.click(); show("shop"); };
@@ -936,7 +943,7 @@ async function boot() {
   resize();
   if (BR) {
     try { await BR.initialize(); } catch (e) { }
-    try { if (!FORCED && !new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
+    try { if (!FORCED && !save.lang && !new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
     try {
       let v = await BR.storage.get(KEY);
       if (typeof v === "string") v = JSON.parse(v);
@@ -951,6 +958,7 @@ async function boot() {
     } catch (e) { }
   }
   if (!save.owned.includes(save.skin)) save.skin = 0;
+  if (!FORCED && (save.lang === "ru" || save.lang === "en")) LANG = save.lang;
   applyLang();
   newWorld("demo");
   show("home");
