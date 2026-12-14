@@ -61,6 +61,8 @@ const ICON = async p => {
   await shot(b, "cover-800x470.png", 800, 470, 1, RICH, hideStart);
   await shot(b, "cover-1920x1080.png", 960, 540, 2, RICH, hideStart);
   await shot(b, "cover-800x1200.png", 400, 600, 2, RICH, hideStart);
+  await shot(b, "cover-800x800.png", 400, 400, 2, RICH, hideStart);
+  await shot(b, "cover-1080x1920.png", 432, 768, 2.5, RICH, hideStart);
   await shot(b, "screen-desktop-1-1920x1080.png", 1280, 720, 1.5, MID, play(300, 700, [0, 0, 0, 1, 1], 25));
   await shot(b, "screen-mobile-1-1080x1920.png", 432, 768, 2.5, MID, play(300, 700, [0, 0, 0, 1, 1], 25));
   await shot(b, "screen-desktop-2-1920x1080.png", 1280, 720, 1.5, RICH, play(560, 330, [1, 1, 1, 0, 0, 0, 2, 2], 25));

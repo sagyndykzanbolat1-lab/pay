@@ -63,6 +63,8 @@ const ICON = async p => {
     await shot(b, lang, "cover-800x470.png", 800, 470, 1, cover);
     await shot(b, lang, "cover-1920x1080.png", 960, 540, 2, cover);
     await shot(b, lang, "cover-800x1200.png", 400, 600, 2, cover);
+    await shot(b, lang, "cover-800x800.png", 400, 400, 2, cover);
+    await shot(b, lang, "cover-1080x1920.png", 432, 768, 2.5, cover);
     let n = 1;
     for (const sec of [6, 25, 70]) {
       await shot(b, lang, `screen-desktop-${n}-1920x1080.png`, 1280, 720, 1.5, round(sec));

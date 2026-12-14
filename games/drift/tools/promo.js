@@ -74,6 +74,8 @@ const ICON = async p => {
   await shot(b, "cover-800x470.png", 800, 470, 1, async p => { await p.addStyleTag({ content: COVER }); await freezeMenu(0)(p); });
   await shot(b, "cover-1920x1080.png", 960, 540, 2, async p => { await p.addStyleTag({ content: COVER }); await freezeMenu(0)(p); });
   await shot(b, "cover-800x1200.png", 400, 600, 2, async p => { await p.addStyleTag({ content: COVER }); await freezeMenu(0)(p); });
+  await shot(b, "cover-800x800.png", 400, 400, 2, async p => { await p.addStyleTag({ content: COVER }); await freezeMenu(0)(p); });
+  await shot(b, "cover-1080x1920.png", 432, 768, 2.5, async p => { await p.addStyleTag({ content: COVER }); await freezeMenu(0)(p); });
   let n = 1;
   for (const [corners, car] of [[6, 0], [18, 6], [35, 11]]) {
     await shot(b, `screen-desktop-${n}-1920x1080.png`, 1280, 720, 1.5, race(corners, car));
