@@ -635,6 +635,7 @@ function endRound(alive) {
   if (place === 1 && alive) sfx.win(); else sfx.coin();
   if (newBest) burst(me.x, me.y, "#ffd23f", 30, 300, 6);
   show("result");
+  interstitial();   // естественная пауза между раундами; частоту ограничивает playgama-bridge-config.json
 }
 
 // ---------------------------------------------------------------- реклама за награду
@@ -929,7 +930,7 @@ $("bRevive").onclick = () => rewarded("revive");
 $("bFinish").onclick = () => endRound(false);
 $("bDouble").onclick = () => rewarded("double");
 $("bAgain").onclick = () => { interstitial(); startRound(); };
-$("bHome").onclick = () => { newWorld("demo"); show("home"); };
+$("bHome").onclick = () => { interstitial(); newWorld("demo"); show("home"); };
 
 function appBack() {
   if (ui === "shop") { show("home"); return true; }

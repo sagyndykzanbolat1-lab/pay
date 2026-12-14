@@ -1,7 +1,7 @@
 {
   "advertisement": {
     "minimumDelayBetweenInterstitial": 90,
-    "initialInterstitialDelay": 120,
+    "initialInterstitialDelay": 60,
     "useBuiltInErrorPopup": false
   },
   "sendAnalyticsEvents": false
