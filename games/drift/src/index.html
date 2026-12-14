@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Corner Rush</title>
+<meta name="theme-color" content="#4a9e3a">
+<style>
+/*FONTS*/
+:root{--ink:#1d2433;--muted:#667085;--card:#ffffff;--line:#e4e7ec;--accent:#ff3d5a;--accent2:#ff6b81;--gold:#ffc83d;--blue:#2f80ff;
+  --title:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#4a9e3a}
+body{font:600 16px/1.4 var(--body);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));pointer-events:none}
+.layer[hidden]{display:none}
+.layer>*{pointer-events:auto}
+.card{width:100%;max-width:380px;background:var(--card);border-radius:26px;padding:22px 20px 20px;box-shadow:0 12px 0 rgba(0,0,0,.18),0 24px 60px rgba(0,0,0,.25);text-align:center;animation:rise .3s ease-out}
+@keyframes rise{from{transform:translateY(30px) scale(.97);opacity:0}}
+h1{margin:0;font:700 clamp(38px,11vw,62px)/.95 var(--title);color:#fff;text-align:center;text-shadow:0 5px 0 #1d2433,0 12px 30px rgba(0,0,0,.3);letter-spacing:.01em;transform:skewX(-8deg)}
+h1 span{color:var(--gold)}
+.tag{margin:14px auto 22px;max-width:20em;color:#fff;text-align:center;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:10px 18px;border-radius:16px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:18px;box-shadow:0 5px 0 #c9ced8;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9ced8}
+.btn.primary{background:var(--accent);border-color:#e0223f;color:#fff;box-shadow:0 5px 0 #b3142d}
+.btn.primary:active{box-shadow:0 2px 0 #b3142d}
+.btn.ad{background:var(--gold);border-color:#e9ad18;box-shadow:0 5px 0 #c08a05;color:#3a2a00}
+.btn[disabled]{opacity:.5;cursor:default}
+.stack{display:flex;flex-direction:column;gap:12px;width:100%}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.95);font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc83d 45%,#e39a00);box-shadow:inset 0 0 0 2px #d48a00;flex:none;display:inline-block}
+.icon{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:#fff;border:2px solid var(--line);box-shadow:0 4px 0 #c9ced8}
+.icon.off{opacity:.5}
+.top{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+#menu .wrap{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
+.best{color:#fff;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.3);margin-top:14px}
+
+/* гараж */
+#garage .card{max-width:540px;max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:18px 16px 16px}
+.ghead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ghead h2{flex:1;margin:0;text-align:left;font:700 22px/1.1 var(--title)}
+.cars{touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;overflow-y:auto;padding:4px 2px 6px}
+.car{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:16px;background:#f6f7f9;border:2px solid var(--line);font-weight:800;font-size:13px}
+.car canvas{width:96px;height:72px}
+.car.sel{border-color:var(--accent);background:#fff0f2}
+.car .price{display:flex;align-items:center;gap:4px}
+.car.poor .price{color:#c0392b}
+.car small{color:var(--muted);font-weight:700}
+
+/* во время игры */
+#hud{justify-content:flex-start;pointer-events:none}
+#hud>*{pointer-events:none}
+.score{font:700 54px/1 var(--title);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35);margin-top:46px}
+.hudl{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px}
+#bPause{position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;pointer-events:auto;width:44px;height:44px;border-radius:14px;background:rgba(0,0,0,.35);color:#fff;display:grid;place-items:center}
+.tapHint{position:fixed;left:0;right:0;bottom:max(60px,calc(env(safe-area-inset-bottom) + 40px));text-align:center;color:#fff;font:700 20px/1.2 var(--title);text-shadow:0 3px 0 rgba(0,0,0,.35);animation:pulse 1.2s infinite}
+.tapHint[hidden]{display:none}
+@keyframes pulse{50%{transform:scale(1.08)}}
+
+/* итог */
+.big{font:700 30px/1.1 var(--title);margin:2px 0 4px}
+.sub{color:var(--muted);margin:0 0 12px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.nums div{background:#f6f7f9;border:2px solid var(--line);border-radius:14px;padding:8px 4px}
+.nums b{display:block;font:700 24px/1.2 var(--title)}
+.nums span{font-size:13px;color:var(--muted)}
+.gain{display:flex;align-items:center;justify-content:center;gap:8px;font:700 22px/1 var(--title);margin:0 0 14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.newbest{display:inline-block;background:var(--gold);color:#3a2a00;border-radius:99px;padding:3px 12px;font-weight:800;font-size:13px;margin-bottom:6px}
+.newbest[hidden]{display:none}
+.toast{position:fixed;left:16px;right:16px;bottom:120px;margin:auto;max-width:360px;background:#fff;border-radius:16px;padding:12px 16px;font-weight:800;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section id="menu" class="layer">
+  <div class="top"><span class="pill"><i class="coin"></i><b id="coinsM">0</b></span><button class="icon" id="bSound" aria-label="Sound"></button></div>
+  <div class="wrap">
+    <h1>CORNER<br><span>RUSH</span></h1>
+    <p class="tag">Tap at the right moment to drift through every corner!</p>
+    <div class="stack">
+      <button class="btn primary" id="bPlay">Play</button>
+      <button class="btn" id="bGarage"><canvas id="meCar" width="96" height="64" style="width:48px;height:32px"></canvas>Garage</button>
+    </div>
+    <div class="best" id="bestM"></div>
+  </div>
+</section>
+
+<section id="garage" class="layer" hidden>
+  <div class="card">
+    <div class="ghead"><button class="icon" id="gBack" aria-label="Back"></button><h2>Garage</h2><span class="pill"><i class="coin"></i><b id="coinsG">0</b></span></div>
+    <div class="cars" id="cars"></div>
+  </div>
+</section>
+
+<section id="hud" class="layer" hidden>
+  <div class="hudl"><span class="pill"><i class="coin"></i><b id="coinsH">0</b></span></div>
+  <button id="bPause" aria-label="Menu"></button>
+  <div class="score" id="score">0</div>
+  <div class="tapHint" id="tapHint">Tap to turn!</div>
+</section>
+
+<section id="over" class="layer" hidden>
+  <div class="card">
+    <span class="newbest" id="newBest">New best!</span>
+    <div class="big" id="oTitle">Crashed!</div>
+    <p class="sub" id="oSub"></p>
+    <div class="nums"><div><b id="oScore">0</b><span>Score</span></div><div><b id="oBest">0</b><span>Best</span></div></div>
+    <div class="gain"><i class="coin" style="width:26px;height:26px"></i><span id="oCoins">+0</span></div>
+    <div class="stack">
+      <button class="btn ad" id="bContinue">▶ Continue</button>
+      <button class="btn primary" id="bAgain">Play again</button>
+      <div class="row2"><button class="btn" id="bDouble">▶ ×2 coins</button><button class="btn" id="bMenu">Menu</button></div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+<script>/*KIT*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>
