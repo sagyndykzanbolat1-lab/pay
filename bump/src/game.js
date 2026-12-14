@@ -15,7 +15,8 @@ function interstitial() { if (BR && BR.advertisement.isInterstitialSupported) tr
 // ---------------------------------------------------------------- языки
 const RU_LIKE = ["ru", "be", "kk", "uk", "uz", "ky", "tg", "hy", "az", "tk"];
 const pickLang = c => RU_LIKE.includes(String(c || "").slice(0, 2).toLowerCase()) ? "ru" : "en";
-let LANG = pickLang(new URLSearchParams(location.search).get("lang") || navigator.language);
+const FORCED = window.FORCE_LANG || "";        // английская сборка для зарубежных сайтов задаёт язык жёстко
+let LANG = FORCED || pickLang(new URLSearchParams(location.search).get("lang") || navigator.language);
 const FINE = matchMedia("(pointer: fine)").matches;
 const STR = {
   ru: {
@@ -758,7 +759,7 @@ async function boot() {
   resize();
   if (BR) {
     try { await BR.initialize(); } catch (e) { }
-    try { if (!new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
+    try { if (!FORCED && !new URLSearchParams(location.search).get("lang")) LANG = pickLang(BR.platform.language); } catch (e) { }
     try {
       let v = await BR.storage.get(KEY);
       if (typeof v === "string") v = JSON.parse(v);
