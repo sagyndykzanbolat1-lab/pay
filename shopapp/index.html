@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E7C86">
 <title>Учёт магазина — демо</title>
-<meta name="claude:search" content="Демо мобильного приложения для учёта в магазине бытовой химии. Продавец собирает чек, продаёт средства на разлив в литрах, видит остатки и сроки годности, ведёт тетрадь долгов покупателей и смотрит отчёт о выручке и прибыли. Похоже на простую кассу или складской учёт для малого магазина.">
+<meta name="claude:search" content="Демо мобильного приложения для учёта в магазине бытовой химии. Продавец собирает чек, продаёт средства на разлив в литрах, принимает оплату по QR-коду магазина, видит остатки и сроки годности и смотрит отчёт о выручке и прибыли. Похоже на простую кассу или складской учёт для малого магазина.">
 <style>
   :root {
     --brand: #0E7C86;
@@ -119,7 +119,10 @@
   .qty { display: flex; align-items: center; gap: 6px; }
   .qty button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 18px; font-weight: 700; }
   .qty span { min-width: 44px; text-align: center; font-weight: 700; }
-  .pays { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .pays { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .qrbox { background: #fff; border-radius: 16px; padding: 16px; display: grid; place-items: center; margin: 10px 0; border: 1px solid var(--line); }
+  .qrbox img, .qrbox canvas { width: 240px !important; height: 240px !important; object-fit: contain; }
+  .topay { text-align: center; font-size: 34px; font-weight: 800; margin: 4px 0; }
   .total { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; margin: 14px 2px 4px; }
 
   .receipt { background: #fff; border-radius: 12px; padding: 18px 16px; font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -141,6 +144,7 @@
     .receipt { position: absolute; left: 0; top: 0; width: 72mm; border: 0; }
   }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div class="app">
@@ -156,7 +160,7 @@
 
 <script>
 /* ---------- хранение ---------- */
-const KEY = "shop-demo-chem-v1";
+const KEY = "shop-demo-chem-v2";
 const store = (() => {
   try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return localStorage; }
   catch (e) { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; }
@@ -189,30 +193,21 @@ function demoData() {
     P("Перчатки резиновые, M", "Аксессуары", "шт", 390, 210, 6, 8, null, "4870001000127"),
     P("Мусорные пакеты 60 л, 20 шт", "Аксессуары", "шт", 520, 300, 18, 6, null, "4870001000134"),
   ];
-  const customers = [
-    { id: uid(), name: "Айгерим (соседний дом)", phone: "77010000001", history: [] },
-    { id: uid(), name: "Кафе «Уют»", phone: "77010000002", history: [] },
-    { id: uid(), name: "Сергей", phone: "", history: [] },
-  ];
-  const s = { settings: { name: "Химия Маркет", sub: "Бытовая химия и разлив", color: "#0E7C86" },
-              products, customers, sales: [] };
+  const s = { settings: { name: "Химия Маркет", sub: "Бытовая химия и разлив", color: "#0E7C86", qrImg: "", qrLink: "https://example.com/demo-oplata" },
+              products, sales: [] };
   // несколько продаж за последние дни
   const plan = [
     [0, 9.5, [[0, 1], [4, 2]], "cash"], [0, 11.2, [[5, 2.5], [13, 1]], "kaspi"],
-    [0, 13.4, [[8, 1], [11, 2], [14, 1]], "cash"], [0, 15.1, [[6, 1.5]], "debt", 0],
+    [0, 13.4, [[8, 1], [11, 2], [14, 1]], "cash"], [0, 15.1, [[6, 1.5]], "kaspi"],
     [1, 10.0, [[1, 1], [2, 1]], "kaspi"], [1, 16.3, [[0, 2]], "transfer"], [1, 18.0, [[12, 3], [15, 2]], "cash"],
-    [2, 12.0, [[7, 5]], "debt", 1], [3, 14.0, [[9, 1], [3, 1]], "kaspi"], [5, 11.0, [[4, 4], [5, 3]], "cash"],
+    [2, 12.0, [[7, 5]], "cash"], [3, 14.0, [[9, 1], [3, 1]], "kaspi"], [5, 11.0, [[4, 4], [5, 3]], "cash"],
   ];
-  for (const [d, h, lines, pay, ci] of plan) {
+  for (const [d, h, lines, pay] of plan) {
     const ts = today0() - d * DAY + h * 36e5;
     const items = lines.map(([pi, q]) => { const p = products[pi];
       return { pid: p.id, name: p.name, unit: p.unit, qty: q, price: p.price, cost: p.cost }; });
-    const sale = { id: uid(), ts, items, pay, customerId: ci != null ? customers[ci].id : null };
-    s.sales.push(sale);
-    if (ci != null) customers[ci].history.push({ ts, amount: saleTotal(sale), type: "debt" });
+    s.sales.push({ id: uid(), ts, items, pay });
   }
-  customers[2].history.push({ ts: today0() - 9 * DAY, amount: 4300, type: "debt" });
-  customers[2].history.push({ ts: today0() - 4 * DAY, amount: 2000, type: "pay" });
   return s;
 }
 
@@ -230,9 +225,8 @@ const num = n => (Math.round(n * 100) / 100).toLocaleString("ru-RU");
 function lineSum(l) { return Math.round(l.qty * l.price); }
 function saleTotal(s) { return s.items.reduce((a, l) => a + lineSum(l), 0); }
 const saleProfit = s => s.items.reduce((a, l) => a + Math.round(l.qty * (l.price - l.cost)), 0);
-const debtOf = c => c.history.reduce((a, h) => a + (h.type === "debt" ? h.amount : -h.amount), 0);
 const daysLeft = p => p.expiry ? Math.floor((new Date(p.expiry + "T00:00:00").getTime() - today0()) / DAY) : null;
-const PAY = { cash: "Наличные", kaspi: "Kaspi QR", transfer: "Перевод", debt: "В долг" };
+const PAY = { cash: "Наличные", kaspi: "Kaspi QR", transfer: "Перевод" };
 const fmtDate = ts => new Date(ts).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t;
   document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
@@ -269,7 +263,7 @@ function applyBrand() {
 }
 
 /* ---------- навигация ---------- */
-const TABS = [["sell", "🛒", "Продажа"], ["stock", "📦", "Склад"], ["debts", "📒", "Долги"], ["report", "📊", "Отчёт"]];
+const TABS = [["sell", "🛒", "Продажа"], ["stock", "📦", "Склад"], ["report", "📊", "Отчёт"]];
 let tab = "sell";
 function renderTabs() {
   const a = alertsCount();
@@ -277,7 +271,7 @@ function renderTabs() {
     `<button class="tab ${tab === id ? "on" : ""}" data-tab="${id}"><span class="ic">${ic}</span>${t}${id === "stock" && a ? `<span class="dot">${a}</span>` : ""}</button>`).join("");
 }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); window.scrollTo(0, 0); } });
-function render() { applyBrand(); renderTabs(); ({ sell: renderSell, stock: renderStock, debts: renderDebts, report: renderReport })[tab](); renderCartbar(); }
+function render() { applyBrand(); renderTabs(); ({ sell: renderSell, stock: renderStock, report: renderReport })[tab](); renderCartbar(); }
 
 /* ---------- продажа ---------- */
 let cart = [], q = "", cat = "Все";
@@ -354,7 +348,7 @@ function openCart() {
           <div class="sub">${money(l.price)}${l.unit === "л" ? "/л" : ""} · ${money(lineSum(l))}</div></div>
           <div class="qty"><button data-m="${i}" aria-label="Меньше">−</button><span>${num(l.qty)}${l.unit === "л" ? " л" : ""}</span><button data-p="${i}" aria-label="Больше">+</button></div></div>`).join("")}</div>
         <div class="total"><span>Итого</span><span>${money(total)}</span></div>
-        <div class="pays">${Object.entries(PAY).map(([k, t]) => `<button class="btn ${k === "debt" ? "ghost" : ""}" data-pay="${k}">${t}</button>`).join("")}</div>
+        <div class="pays">${Object.entries(PAY).map(([k, t]) => `<button class="btn" data-pay="${k}">${t}</button>`).join("")}</div>
         <button class="btn light block" style="margin-top:8px" id="clear">Очистить чек</button>`;
       el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const l = cart[b.dataset.m];
         l.qty = Math.round((l.qty - (l.unit === "л" ? 0.5 : 1)) * 100) / 100; if (l.qty <= 0) cart.splice(b.dataset.m, 1); draw(); renderCartbar(); });
@@ -363,43 +357,53 @@ function openCart() {
         if (used + step > p.stock + 1e-9) return toast("Больше нет на складе"); l.qty = Math.round((l.qty + step) * 100) / 100; draw(); renderCartbar(); });
       el.querySelector("#clear").onclick = () => { cart = []; close(); render(); };
       el.querySelectorAll("[data-pay]").forEach(b => b.onclick = () => {
-        if (b.dataset.pay === "debt") { close(); chooseDebtor(); } else { close(); finishSale(b.dataset.pay, null); }
+        close(); if (b.dataset.pay === "kaspi") showQrPay(); else finishSale(b.dataset.pay);
       });
     };
     draw();
   });
 }
-function chooseDebtor() {
-  sheet(`<h2>Кому в долг?</h2><div class="list">${S.customers.map(c => `
-      <button class="item" data-c="${c.id}"><div class="grow"><div class="name">${esc(c.name)}</div>
-      <div class="sub">Сейчас должен: ${money(debtOf(c))}</div></div></button>`).join("")}</div>
-      <button class="btn ghost block" style="margin-top:10px" id="newC">+ Новый покупатель</button>`, (el, close) => {
-    el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { close(); finishSale("debt", b.dataset.c); });
-    el.querySelector("#newC").onclick = () => { close(); editCustomer(null, c => finishSale("debt", c.id)); };
+function qrInto(box, link) {
+  box.innerHTML = "";
+  if (S.settings.qrImg) { const i = new Image(); i.alt = "QR-код для оплаты"; i.src = S.settings.qrImg; box.appendChild(i); return true; }
+  if (link && window.QRCode) { new QRCode(box, { text: link, width: 480, height: 480, correctLevel: QRCode.CorrectLevel.M }); return true; }
+  return false;
+}
+function showQrPay() {
+  const total = cart.reduce((a, l) => a + lineSum(l), 0);
+  const demo = !S.settings.qrImg && S.settings.qrLink === "https://example.com/demo-oplata";
+  sheet(`<h2>Оплата по QR</h2>
+    <p style="color:var(--muted);margin:0">К оплате</p><div class="topay">${money(total)}</div>
+    <div class="qrbox" id="qrb"></div>
+    <p style="text-align:center;color:var(--body);margin:0 0 6px">Покупатель сканирует QR в приложении Kaspi.kz и вводит сумму <b>${money(total)}</b></p>
+    ${demo ? '<p style="text-align:center;color:var(--warn);font-size:13px;margin:0 0 8px">Это демо-QR. Добавьте QR своего магазина в ⚙ настройках.</p>' : ""}
+    <button class="btn block" id="got">✓ Оплата получена</button>
+    <button class="btn light block" style="margin-top:8px" id="back">Отмена</button>`, (el, close) => {
+    const ok = qrInto(el.querySelector("#qrb"), S.settings.qrLink);
+    if (!ok) el.querySelector("#qrb").innerHTML = '<p style="color:var(--muted);text-align:center;margin:0">QR магазина ещё не добавлен.<br>Добавьте его в ⚙ настройках.</p>';
+    el.querySelector("#got").onclick = () => { close(); finishSale("kaspi"); };
+    el.querySelector("#back").onclick = () => { close(); openCart(); };
   });
 }
-function finishSale(pay, customerId) {
-  const sale = { id: uid(), ts: Date.now(), items: cart.map(l => ({ ...l })), pay, customerId };
+function finishSale(pay) {
+  const sale = { id: uid(), ts: Date.now(), items: cart.map(l => ({ ...l })), pay };
   for (const l of sale.items) { const p = S.products.find(x => x.id === l.pid); if (p) p.stock = Math.round((p.stock - l.qty) * 100) / 100; }
   S.sales.push(sale);
-  if (customerId) S.customers.find(c => c.id === customerId).history.push({ ts: sale.ts, amount: saleTotal(sale), type: "debt" });
   cart = []; save(); render(); showReceipt(sale);
 }
 function receiptText(s) {
-  const c = s.customerId ? S.customers.find(x => x.id === s.customerId) : null;
   return [S.settings.name, fmtDate(s.ts), "",
     ...s.items.map(l => `${l.name}\n  ${num(l.qty)} ${l.unit} × ${money(l.price)} = ${money(lineSum(l))}`),
-    "", `ИТОГО: ${money(saleTotal(s))}`, `Оплата: ${PAY[s.pay]}${c ? " (" + c.name + ")" : ""}`, "", "Спасибо за покупку!"].join("\n");
+    "", `ИТОГО: ${money(saleTotal(s))}`, `Оплата: ${PAY[s.pay] || s.pay}`, "", "Спасибо за покупку!"].join("\n");
 }
 function showReceipt(s) {
-  const c = s.customerId ? S.customers.find(x => x.id === s.customerId) : null;
   sheet(`<div class="receipt">
       <div class="c"><b>${esc(S.settings.name)}</b><br>${esc(S.settings.sub || "")}<br>${fmtDate(s.ts)}</div><hr>
       ${s.items.map(l => `<div>${esc(l.name)}</div><div class="ln"><span>${num(l.qty)} ${l.unit} × ${money(l.price)}</span><span>${money(lineSum(l))}</span></div>`).join("")}
       <hr><div class="ln"><b>ИТОГО</b><b>${money(saleTotal(s))}</b></div>
-      <div class="ln"><span>Оплата</span><span>${PAY[s.pay]}</span></div>${c ? `<div class="ln"><span>Покупатель</span><span>${esc(c.name)}</span></div>` : ""}
+      <div class="ln"><span>Оплата</span><span>${PAY[s.pay] || esc(s.pay)}</span></div>
       <hr><div class="c">Спасибо за покупку!<br><small>Не является фискальным чеком</small></div></div>
-    <div class="two" style="margin-top:12px"><a class="btn ghost" id="wa" target="_blank" rel="noopener" href="${esc(waLink(c && c.phone, receiptText(s)))}">WhatsApp</a>${framed ? '<button class="btn ghost" id="cp">Копировать</button>' : '<button class="btn ghost" id="pr">Печать</button>'}</div>
+    <div class="two" style="margin-top:12px"><a class="btn ghost" id="wa" target="_blank" rel="noopener" href="${esc(waLink("", receiptText(s)))}">WhatsApp</a>${framed ? '<button class="btn ghost" id="cp">Копировать</button>' : '<button class="btn ghost" id="pr">Печать</button>'}</div>
     <button class="btn block" style="margin-top:8px" id="done">Готово</button>`, (el, close) => {
     if (el.querySelector("#pr")) el.querySelector("#pr").onclick = () => window.print();
     if (el.querySelector("#cp")) el.querySelector("#cp").onclick = () => copyText(receiptText(s));
@@ -502,49 +506,6 @@ function editProduct(p) {
   });
 }
 
-/* ---------- долги ---------- */
-function renderDebts() {
-  const list = S.customers.map(c => ({ c, d: debtOf(c) })).sort((a, b) => b.d - a.d);
-  const total = list.reduce((a, x) => a + Math.max(0, x.d), 0);
-  $("#main").innerHTML = `
-    <div class="row" style="justify-content:space-between"><h2>Тетрадь долгов</h2><button class="btn small" id="addC">+ Покупатель</button></div>
-    <div class="stat"><div class="l">Вам должны всего</div><div class="v">${money(total)}</div></div>
-    <div class="list">${list.map(({ c, d }) => `<button class="item" data-c="${c.id}"><div class="grow"><div class="name">${esc(c.name)}</div>
-      <div class="sub">${c.phone ? "+" + esc(c.phone) : "без телефона"}</div></div>
-      <div class="price" style="color:${d > 0 ? "var(--bad)" : "var(--good)"}">${d > 0 ? money(d) : "нет долга"}</div></button>`).join("") || '<div class="empty">Пока никто не должен</div>'}</div>`;
-  $("#addC").onclick = () => editCustomer(null);
-  $("#main").querySelectorAll("[data-c]").forEach(b => b.onclick = () => openCustomer(S.customers.find(c => c.id === b.dataset.c)));
-}
-function editCustomer(c, after) {
-  const isNew = !c; c = c || { id: uid(), name: "", phone: "", history: [] };
-  sheet(`<h2>${isNew ? "Новый покупатель" : "Покупатель"}</h2>
-    <div class="field"><label for="cn">Имя</label><input id="cn" value="${esc(c.name)}"></div>
-    <div class="field"><label for="cp">WhatsApp (например, 77011234567)</label><input id="cp" inputmode="tel" value="${esc(c.phone)}"></div>
-    <button class="btn block" id="sv">Сохранить</button>`, (el, close) => {
-    el.querySelector("#sv").onclick = () => {
-      const n = el.querySelector("#cn").value.trim(); if (!n) return toast("Введите имя");
-      c.name = n; c.phone = el.querySelector("#cp").value.replace(/\D/g, "");
-      if (isNew) S.customers.push(c); save(); close(); render(); if (after) after(c);
-    };
-    setTimeout(() => el.querySelector("#cn").focus(), 50);
-  });
-}
-function openCustomer(c) {
-  const d = debtOf(c);
-  sheet(`<h2>${esc(c.name)}</h2>
-    <div class="stat"><div class="l">Должен сейчас</div><div class="v" style="color:${d > 0 ? "var(--bad)" : "var(--good)"}">${money(Math.max(0, d))}</div></div>
-    <div class="field" style="margin-top:12px"><label for="pa">Вернул деньги, ₸</label><input id="pa" type="number" min="0" inputmode="numeric" placeholder="${d > 0 ? d : ""}"></div>
-    <div class="two"><button class="btn" id="paid">Записать оплату</button>${d > 0 ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(waLink(c.phone, `Здравствуйте, ${c.name}! Напоминаем о долге в магазине «${S.settings.name}»: ${money(d)}. Спасибо!`))}">Напомнить в WhatsApp</a>` : '<button class="btn ghost" disabled>Долга нет</button>'}</div>
-    <h3>История</h3><div class="list">${c.history.slice().reverse().map(h => `<div class="item"><div class="grow">
-      <div class="name">${h.type === "debt" ? "Взял в долг" : "Вернул"}</div><div class="sub">${fmtDate(h.ts)}</div></div>
-      <div class="price" style="color:${h.type === "debt" ? "var(--bad)" : "var(--good)"}">${h.type === "debt" ? "+" : "−"}${money(h.amount)}</div></div>`).join("") || '<div class="empty">Пусто</div>'}</div>
-    <button class="btn light block" style="margin-top:10px" id="ed">Изменить имя или телефон</button>`, (el, close) => {
-    el.querySelector("#paid").onclick = () => { const v = parseFloat(el.querySelector("#pa").value) || 0;
-      if (v <= 0) return toast("Введите сумму"); c.history.push({ ts: Date.now(), amount: v, type: "pay" }); save(); close(); toast("Оплата записана"); render(); };
-    el.querySelector("#ed").onclick = () => { close(); editCustomer(c); };
-  });
-}
-
 /* ---------- отчёт ---------- */
 let period = "today";
 function renderReport() {
@@ -590,14 +551,30 @@ $("#settingsBtn").onclick = () => {
     <div class="field"><label for="ss">Подпись (адрес, слоган)</label><input id="ss" value="${esc(st.sub || "")}"></div>
     <div class="field"><label>Фирменный цвет</label><div class="colors">${COLORS.map(c =>
       `<button data-col="${c}" class="${c === st.color ? "on" : ""}" style="background:${c}" aria-label="Цвет ${c}"></button>`).join("")}</div></div>
+    <h3>QR для оплаты</h3>
+    <div class="qrbox" id="qrPrev"></div>
+    <div class="field"><label for="qf">Картинка QR из Kaspi Pay (скриншот или фото)</label><input id="qf" type="file" accept="image/*"></div>
+    <div class="field"><label for="ql">или ссылка на оплату — QR создастся сам</label><input id="ql" inputmode="url" placeholder="https://..." value="${esc(st.qrLink || "")}"></div>
+    <button class="btn light block" id="qrDel" style="margin-bottom:14px">Убрать QR</button>
     <button class="btn block" id="sv">Сохранить</button>
     <button class="btn danger block" style="margin-top:16px" id="reset">Сбросить демо-данные</button>
     <p style="color:var(--muted);font-size:13px;margin-top:14px">Демо-версия. Данные хранятся только на этом устройстве. Приложение для учёта, не является онлайн-кассой и не печатает фискальные чеки.</p>`, (el, close) => {
-    let col = st.color;
+    let col = st.color, img = st.qrImg || "";
+    const prev = () => { const box = el.querySelector("#qrPrev"); const keep = S.settings.qrImg; S.settings.qrImg = img;
+      if (!qrInto(box, el.querySelector("#ql").value.trim())) box.innerHTML = '<p style="color:var(--muted);margin:0">QR не добавлен</p>'; S.settings.qrImg = keep; };
+    prev();
+    el.querySelector("#ql").oninput = () => { img = ""; prev(); };
+    el.querySelector("#qf").onchange = e => { const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
+        const k = Math.min(1, 600 / Math.max(im.width, im.height)); const c = document.createElement("canvas");
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        img = c.toDataURL("image/jpeg", 0.85); prev(); }; im.src = r.result; }; r.readAsDataURL(f); };
+    el.querySelector("#qrDel").onclick = () => { img = ""; el.querySelector("#ql").value = ""; prev(); };
     el.querySelectorAll("[data-col]").forEach(b => b.onclick = () => { col = b.dataset.col;
       el.querySelectorAll("[data-col]").forEach(x => x.classList.toggle("on", x === b)); });
     el.querySelector("#sv").onclick = () => { st.name = el.querySelector("#sn").value.trim() || "Мой магазин";
-      st.sub = el.querySelector("#ss").value.trim(); st.color = col; save(); close(); render(); };
+      st.sub = el.querySelector("#ss").value.trim(); st.color = col; st.qrImg = img; st.qrLink = el.querySelector("#ql").value.trim();
+      try { save(); } catch (e) { toast("Картинка слишком большая"); return; } close(); render(); };
     el.querySelector("#reset").onclick = () => { close(); ask("Вернуть демо-данные? Все изменения удалятся.", "Сбросить", () => {
       S = demoData(); cart = []; save(); render(); toast("Демо-данные восстановлены"); }); };
   });
