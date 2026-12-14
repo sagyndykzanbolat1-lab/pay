@@ -30,6 +30,6 @@ function webBuild(dir, zipName, page) {
 }
 const bridgeTag = '<script src="./playgama-bridge.js"></script>';
 webBuild("dist-web", "bump-web.zip", html.replace("<head>", "<head>\n" + bridgeTag));
-const en = html.replace('<html lang="ru">', '<html lang="en">').replace("<title>Толкай!</title>", "<title>Bump Island</title>")
+const en = html.replace('<html lang="ru">', '<html lang="en">').replace("<title>Толкай!</title>", "<title>Shove Isle</title>")
   .replace("<head>", '<head>\n<script>window.FORCE_LANG = "en";</script>\n' + bridgeTag);
 webBuild("dist-web-en", "bump-web-en.zip", en);

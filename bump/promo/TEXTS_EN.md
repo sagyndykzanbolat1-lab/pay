@@ -1,4 +1,4 @@
-# Bump Island — store texts (English)
+# Shove Isle — store texts (English)
 
 Upload file: `release/bump-web-en.zip` (always in English, whatever the player's browser language).
 Images: `icon-512.png` and the `en/` folder: covers 800×470, 1920×1080, 800×1200; screenshots 1920×1080 (desktop) and 1080×1920 (mobile).
@@ -7,13 +7,13 @@ Genre: Arcade / Action (.io style). Age rating: everyone (cartoon blobs, no bloo
 Orientation: any (portrait on phones, landscape on desktop).
 Rivals are bots (computer players): don't describe the game as online multiplayer.
 
-**Title:** Bump Island
+**Title:** Shove Isle
 
 **Short description (up to 100 chars):**
 Dash into rivals, bump them into the sea and become the biggest on a sinking island!
 
 **Description:**
-Bump Island is a funny arcade game about round little blobs on an island. Eat berries, grow bigger and dash into rivals to bump them into the water. But hurry: the island is sinking, and there is less room every second!
+Shove Isle is a funny arcade game about round little blobs on an island. Eat berries, grow bigger and dash into rivals to bump them into the water. But hurry: the island is sinking, and there is less room every second!
 
 • 2-minute rounds: fast, exciting and different every time
 • Dash is your main move: build speed and knock rivals over the edge

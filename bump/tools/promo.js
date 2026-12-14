@@ -9,6 +9,7 @@ async function open(b, lang, vw, vh, dsf) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: dsf, hasTouch: vw < vh });
   const p = await ctx.newPage();
   await p.goto(URL + "?lang=" + lang);
+  if (lang === "en") await p.addStyleTag({ content: "#bLang{display:none!important}" });
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(400);
   return [ctx, p];
