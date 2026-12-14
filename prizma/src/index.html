@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Призма</title>
+<meta name="claude:search" content="Призма — головоломка со светом: ставишь зеркала и делители, чтобы цветные лучи осветили все кристаллы нужным цветом. 100 уровней в пяти главах, смешение цветов, фильтры, тёмные кристаллы и задача дня. Похоже на лазерные головоломки с зеркалами.">
+<meta name="theme-color" content="#0d2629">
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--bg:#0d2629;--bg2:#12343a;--panel:#0a1d20;--ink:#eaf3f1;--muted:#93b3b0;--line:#24494f;--accent:#ff7a59;--accent2:#ffa184;--gold:#ffd36b;
+  --title:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--body);overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+svg{display:block}
+#app{position:relative;height:100%;max-width:640px;margin:0 auto}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.screen[hidden]{display:none}
+
+/* главный экран */
+#home{background:radial-gradient(120% 60% at 50% 0%,#174147 0%,var(--bg) 70%)}
+#hero{width:100%;flex:1 1 46%;min-height:200px}
+.home-body{flex:0 0 auto;display:flex;flex-direction:column;gap:12px;padding:0 24px 28px}
+h1{font:700 clamp(40px,11vw,56px)/1.05 var(--title);margin:0;letter-spacing:.01em}
+.lead{margin:0 0 10px;color:var(--muted);font-size:17px}
+.btn{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:10px 20px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);font-weight:800;font-size:18px;text-align:left;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn small{font-weight:600;font-size:14px;color:var(--muted);text-align:right}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#2a0f06}
+.btn.primary small{color:#5a2212}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:4px}
+.row .stars{color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px}
+.icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--bg2);border:1px solid var(--line)}
+.icon.off{opacity:.45}
+.icons{display:flex;gap:10px}
+
+/* шапка */
+.bar{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.bar h2{flex:1;margin:0;font:700 19px/1.15 var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{display:flex;align-items:center;gap:6px;height:48px;padding:0 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);font-weight:800}
+.stars-total{font-weight:800;color:var(--gold);display:flex;gap:6px;align-items:center}
+
+/* уровни */
+.scrollarea{flex:1;overflow-y:auto;padding:4px 16px 32px;-webkit-overflow-scrolling:touch}
+.chap{margin:10px 0 22px}
+.chap h3{margin:0;font:700 22px/1.1 var(--title)}
+.chap .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin:6px 0 12px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lv{aspect-ratio:1;border-radius:14px;background:var(--bg2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:18px}
+.lv .st{display:flex;gap:1px;height:12px}
+.lv.done{background:#16414a}
+.lv.next{background:var(--accent);border-color:var(--accent);color:#2a0f06}
+.lv[disabled]{opacity:.35}
+.free{margin-top:6px}
+
+/* игра */
+.tip{margin:0 16px;min-height:48px;text-wrap:pretty;color:var(--muted);font-size:15px;line-height:1.4;display:flex;align-items:center}
+.tip b{color:var(--ink)}
+.stage{flex:1;display:grid;place-items:center;padding:6px 10px;min-height:0}
+#board{touch-action:manipulation;border-radius:20px}
+.tray{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px 18px}
+.pieces{display:flex;gap:10px}
+.piece{display:flex;align-items:center;gap:8px;height:60px;padding:0 14px 0 8px;border-radius:16px;background:var(--bg2);border:2px solid var(--line);font-weight:800;font-size:18px}
+.piece.sel{border-color:var(--accent);background:#1b3f45}
+.piece.empty{opacity:.4}
+.piece canvas{width:44px;height:44px}
+.tools{display:flex;gap:10px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+/* победа */
+.win{position:absolute;inset:0;display:grid;place-items:end center;background:linear-gradient(transparent 40%,rgba(5,16,18,.6));padding:16px 16px calc(16px + env(safe-area-inset-bottom,0))}
+.win[hidden]{display:none}
+.card{width:100%;max-width:440px;background:#123a40;border:1px solid #2c5c63;border-radius:26px;padding:22px 20px 20px;text-align:center;animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.card h3{margin:8px 0 4px;font:700 28px/1.1 var(--title)}
+.card p{margin:0 0 18px;color:var(--muted)}
+.wstars{display:flex;justify-content:center;gap:10px}
+.wstars svg{width:46px;height:46px;animation:pop .4s backwards}
+.wstars svg:nth-child(2){animation-delay:.12s}.wstars svg:nth-child(3){animation-delay:.24s}
+@keyframes pop{from{transform:scale(0)}70%{transform:scale(1.2)}}
+.wbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.wbtns .btn{justify-content:center}
+
+.toast{position:absolute;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0));margin:auto;max-width:420px;background:#f4faf8;color:#0d2629;border-radius:16px;padding:12px 16px;font-weight:700;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:5}
+.toast.on{opacity:1;transform:none}
+@media (min-height:760px){.tip{min-height:56px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+  <section id="home" class="screen">
+    <canvas id="hero" aria-hidden="true"></canvas>
+    <div class="home-body">
+      <h1>Призма</h1>
+      <p class="lead">Поставь зеркала так, чтобы свет зажёг все кристаллы.</p>
+      <button id="bPlay" class="btn primary"><span>Играть</span><small id="playSub">Уровень 1</small></button>
+      <button id="bDaily" class="btn"><span>Задача дня</span><small id="dailySub"></small></button>
+      <button id="bLevels" class="btn"><span>Все уровни</span><small id="levelsSub"></small></button>
+      <div class="row">
+        <span class="stars" id="homeStars"></span>
+        <div class="icons"><button id="bSound" class="icon" aria-label="Звук"></button><button id="bVib" class="icon" aria-label="Вибрация"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="levels" class="screen" hidden>
+    <header class="bar"><button class="icon" id="lBack" aria-label="Назад"></button><h2>Уровни</h2><span class="stars-total" id="starsTotal"></span></header>
+    <div class="scrollarea" id="chapters"></div>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <header class="bar"><button class="icon" id="pBack" aria-label="Назад"></button><h2 id="pTitle"></h2><button class="hint" id="bHint" aria-label="Подсказка"></button></header>
+    <p class="tip" id="tip" aria-live="polite"></p>
+    <div class="stage" id="stage"><canvas id="board" tabindex="0" aria-label="Игровое поле: стрелки — выбрать кружок, пробел — поставить или повернуть деталь"></canvas></div>
+    <footer class="tray">
+      <div class="pieces" id="pieces"></div>
+      <div class="tools"><button class="icon" id="bUndo" aria-label="Отменить ход"></button><button class="icon" id="bReset" aria-label="Начать заново"></button></div>
+    </footer>
+    <div class="win" id="win" hidden>
+      <div class="card" role="dialog" aria-labelledby="wTitle">
+        <div class="wstars" id="wStars"></div>
+        <h3 id="wTitle">Готово!</h3>
+        <p id="wText"></p>
+        <div class="wbtns"><button class="btn" id="wAgain">Ещё раз</button><button class="btn primary" id="wNext">Дальше</button></div>
+      </div>
+    </div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+</main>
+<script>/*ENGINE*/</script>
+<script>const DATA = /*LEVELS*/;</script>
+<script>/*GAME*/</script>
+</body>
+</html>
