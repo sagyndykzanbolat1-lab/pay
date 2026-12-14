@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Толкай!</title>
+<meta name="theme-color" content="#0f6f8c">
+<style>
+/*FONTS*/
+:root{color-scheme:light;--ink:#1f2d45;--muted:#5d6b80;--card:#fff8ec;--line:#ecdcc0;--accent:#ff7a3d;--accent2:#ff9a66;--sea:#0f6f8c;--gold:#ffc93d;--ok:#2fb57a;
+  --title:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--sea)}
+body{font:600 16px/1.4 var(--body);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg{display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));pointer-events:none}
+.layer[hidden]{display:none}
+.layer>*{pointer-events:auto}
+
+/* карточки и кнопки */
+.card{width:100%;max-width:400px;background:var(--card);border-radius:28px;padding:22px 20px 20px;box-shadow:0 14px 0 rgba(10,40,55,.25),0 24px 60px rgba(0,0,0,.25);text-align:center;animation:rise .3s ease-out}
+@keyframes rise{from{transform:translateY(30px) scale(.97);opacity:0}}
+h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow:0 5px 0 #0b4e63,0 10px 30px rgba(0,0,0,.25);letter-spacing:.01em;text-align:center}
+.tag{margin:12px auto 20px;max-width:22em;color:#e8fbff;text-align:center;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:10px 18px;border-radius:18px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:18px;box-shadow:0 5px 0 var(--line);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.btn.primary{background:var(--accent);border-color:#e45f22;color:#fff;box-shadow:0 5px 0 #c84e16}
+.btn.primary:active{box-shadow:0 2px 0 #c84e16}
+.btn.ad{background:var(--gold);border-color:#e3a915;box-shadow:0 5px 0 #c7900a;color:#3b2a00}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn small{font-weight:700;opacity:.8}
+.stack{display:flex;flex-direction:column;gap:12px;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.92);font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc93d 45%,#e39a00);box-shadow:inset 0 0 0 2px #d48a00;flex:none}
+.icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff;border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.icon.off{opacity:.5}
+
+/* главное меню */
+#home{background:radial-gradient(60% 55% at 50% 50%,rgba(6,45,62,.5),rgba(6,45,62,0))}
+#home .menu{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center}
+#home .top{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center}
+#home .stack{margin-top:4px}
+.me{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.me canvas{width:84px;height:84px}
+.best{color:#fff;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.2);margin-top:14px}
+.hintline{color:#e8fbff;font-size:14px;margin-top:10px;text-align:center;opacity:.9}
+
+/* магазин */
+#shop .card{max-width:520px;max-height:calc(100% - 20px);display:flex;flex-direction:column;padding:18px 16px 16px}
+.shophead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.shophead h2{flex:1;margin:0;text-align:left;font:700 22px/1.1 var(--title)}
+.skins{touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;overflow-y:auto;padding:4px 2px 6px}
+.skin{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:18px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:14px}
+.skin canvas{width:64px;height:64px}
+.skin.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,122,61,.25)}
+.skin .price{display:flex;align-items:center;gap:4px}
+.skin.lock canvas{filter:grayscale(.15) brightness(.95)}
+.skin.poor .price{color:#b0423a}
+
+/* экран игры */
+#hud{justify-content:flex-start;align-items:stretch;pointer-events:none}
+#hud>*{pointer-events:none}
+.hudtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.stats{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.timer{font:700 22px/1 var(--title);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);padding-top:6px;min-width:80px;text-align:center}
+.timer.warn{color:#ffe08a}
+.board{background:rgba(15,40,60,.55);color:#fff;border-radius:14px;padding:8px 10px;min-width:150px;font-size:13px;line-height:1.55;font-weight:700}
+.board div{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
+.board div span:first-child{overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.board .meline{color:#ffd166}
+.feed{position:fixed;left:0;right:0;top:calc(max(16px,env(safe-area-inset-top)) + 52px);text-align:center;font:700 18px/1.2 var(--title);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);opacity:0;transition:opacity .25s;pointer-events:none}
+.feed.on{opacity:1}
+#bExit{pointer-events:auto;width:44px;height:44px;border-radius:14px;background:rgba(15,40,60,.55);color:#fff;display:grid;place-items:center}
+#bDash{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;pointer-events:auto;background:radial-gradient(circle at 40% 35%,#ffb07f,#ff7a3d 60%,#e5581b);color:#fff;font:700 14px/1 var(--title);box-shadow:0 6px 0 #b8460f,0 12px 30px rgba(0,0,0,.3);display:grid;place-items:center;touch-action:none}
+#bDash:active,#bDash.on{transform:translateY(3px);box-shadow:0 3px 0 #b8460f}
+#bDash svg.ring{position:absolute;inset:-6px;width:108px;height:108px;transform:rotate(-90deg)}
+#bDash .lbl{position:relative}
+.ctrlhint{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.3);transition:opacity .5s}
+.ctrlhint.gone{opacity:0}
+
+/* итоги */
+.big{font:700 30px/1.1 var(--title);margin:4px 0 6px}
+.place{font-size:17px;color:var(--muted);margin:0 0 14px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+.nums div{background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px 4px}
+.nums b{display:block;font:700 22px/1.2 var(--title)}
+.nums span{font-size:13px;color:var(--muted)}
+.gain{display:flex;align-items:center;justify-content:center;gap:8px;font:700 22px/1 var(--title);margin:0 0 14px}
+
+.toast{position:fixed;left:16px;right:16px;bottom:140px;margin:auto;max-width:360px;background:#fff;color:var(--ink);border-radius:16px;padding:12px 16px;font-weight:800;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+
+@media (min-aspect-ratio:5/4) and (min-height:420px){
+  #home{flex-direction:row;gap:56px}
+  #home .menu{align-items:flex-start}
+  h1,.tag{text-align:left}
+  .tag{margin-left:0}
+  .board{min-width:190px;font-size:14px}
+}
+@media (pointer:fine){#bDash{display:none}}
+@media (pointer:coarse){.ctrlhint{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 112px);padding:0 24px}}
+@media (max-width:480px){.board{font-size:12px;min-width:0;padding:6px 8px;line-height:1.45}.board div span:first-child{max-width:92px}.timer{font-size:19px;min-width:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section id="home" class="layer">
+  <div class="top"><span class="pill"><i class="coin"></i><b id="coinsH">0</b></span><button class="icon" id="bSound" data-ta="sound"></button></div>
+  <div class="menu">
+    <h1 data-t="title">Толкай!</h1>
+    <p class="tag" data-t="tagline"></p>
+    <div class="stack">
+      <button class="btn primary" id="bPlay"><span data-t="play">Играть</span></button>
+      <button class="btn" id="bShop"><canvas id="meSkin" width="64" height="64" style="width:32px;height:32px"></canvas><span data-t="skins">Скины</span></button>
+    </div>
+    <div class="best" id="bestH"></div>
+  </div>
+</section>
+
+<section id="shop" class="layer" hidden>
+  <div class="card">
+    <div class="shophead"><button class="icon" id="sBack" data-ta="back"></button><h2 data-t="skins">Скины</h2><span class="pill"><i class="coin"></i><b id="coinsS">0</b></span></div>
+    <div class="skins" id="skins"></div>
+  </div>
+</section>
+
+<section id="hud" class="layer" hidden>
+  <div class="hudtop">
+    <div class="stats"><button id="bExit" data-ta="exit"></button></div>
+    <div class="timer" id="timer">2:00</div>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="feed" id="feed"></div>
+  <div class="ctrlhint" id="ctrlhint"></div>
+  <button id="bDash" data-ta="dash"><svg class="ring" viewBox="0 0 108 108"><circle cx="54" cy="54" r="50" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="6" stroke-linecap="round" id="dashRing" stroke-dasharray="314.16" stroke-dashoffset="0"/></svg><span class="lbl" data-t="dash">Рывок</span></button>
+</section>
+
+<section id="dead" class="layer" hidden>
+  <div class="card">
+    <div class="big" data-t="fell">Ты в воде!</div>
+    <p class="place" id="deadText"></p>
+    <div class="stack">
+      <button class="btn ad" id="bRevive"></button>
+      <button class="btn" id="bFinish" data-t="finish">Завершить</button>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="layer" hidden>
+  <div class="card">
+    <div class="big" id="rTitle"></div>
+    <p class="place" id="rPlace"></p>
+    <div class="nums">
+      <div><b id="rSize">0</b><span data-t="size">Размер</span></div>
+      <div><b id="rKills">0</b><span data-t="kills">Столкнул</span></div>
+      <div><b id="rBest">0</b><span data-t="bestS">Рекорд</span></div>
+    </div>
+    <div class="gain"><i class="coin" style="width:26px;height:26px"></i><span id="rCoins">+0</span></div>
+    <div class="stack">
+      <button class="btn ad" id="bDouble"></button>
+      <button class="btn primary" id="bAgain" data-t="again">Ещё раунд</button>
+      <button class="btn" id="bHome" data-t="home">В меню</button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+<script>/*GAME*/</script>
+</body>
+</html>
