@@ -30,6 +30,11 @@ const STR = {
     place: (p, n) => `Место ${p} из ${n}`, again: "Ещё раунд", home: "В меню", x2: "▶ Удвоить монеты", doubled: "Монеты удвоены!",
     pushed: n => `${n} в воде!`, buy: "Купить", sel: "Выбран", choose: "Выбрать", noCoins: "Не хватает монет — сыграй ещё раунд",
     adFail: "Реклама сейчас недоступна — попробуй позже.",
+    big: "▶ Начать большим", missions: "Задания", daily: "Задания на день", claim: n => `Забрать +${n}`, claimed: "Готово",
+    mDone: "Задание выполнено!", mClaim: "Задание готово! Забери награду в меню", newIn: (h, m) => `Новые задания через ${h} ч ${m} мин`,
+    m_kills: n => `Столкни в воду ${n} соперников`, m_berries: n => `Съешь ${n} ягод`, m_gold: n => `Съешь ${n} золотых ягод`,
+    m_rounds: n => `Сыграй ${n} раунд${n < 5 ? "а" : "ов"}`, m_top3: n => n > 1 ? `Займи место в тройке ${n} раза` : "Займи место в тройке",
+    m_size: n => `Вырасти до размера ${n}`, m_win: () => "Выиграй раунд",
     ctrl: FINE ? "Мышь — двигаться · клик или пробел — рывок" : "Веди пальцем — двигаться · кнопка — рывок",
     names: ["Пончик", "Бублик", "Кексик", "Тефтеля", "Ватрушка", "Пельмень", "Сырник", "Блинчик", "Пряник", "Колобок", "Бурундук", "Шарик", "Тапок", "Мармелад", "Огурчик", "Батон", "Помидорка", "Ёжик", "Плюшка", "Зефирка"],
   },
@@ -44,6 +49,11 @@ const STR = {
     place: (p, n) => `Place ${p} of ${n}`, again: "Next round", home: "Menu", x2: "▶ Double coins", doubled: "Coins doubled!",
     pushed: n => `${n} is in the water!`, buy: "Buy", sel: "Selected", choose: "Select", noCoins: "Not enough coins — play another round",
     adFail: "No ad available right now — try again later.",
+    big: "▶ Start big", missions: "Missions", daily: "Daily missions", claim: n => `Claim +${n}`, claimed: "Done",
+    mDone: "Mission complete!", mClaim: "Mission done! Claim it in the Menu", newIn: (h, m) => `New missions in ${h}h ${m}m`,
+    m_kills: n => `Bump ${n} rivals into the sea`, m_berries: n => `Eat ${n} berries`, m_gold: n => `Eat ${n} golden berries`,
+    m_rounds: n => `Play ${n} rounds`, m_top3: n => n > 1 ? `Finish in the top 3, ${n} times` : "Finish in the top 3",
+    m_size: n => `Reach size ${n}`, m_win: () => "Win a round",
     ctrl: FINE ? "Mouse — move · click or space — dash" : "Drag to move · button — dash",
     names: ["Muffin", "Bagel", "Noodle", "Pickle", "Waffle", "Biscuit", "Dumpling", "Pretzel", "Nugget", "Bubbles", "Peanut", "Taco", "Marshmallow", "Pancake", "Jellybean", "Meatball", "Cupcake", "Potato", "Sprout", "Donut"],
   },
@@ -65,6 +75,39 @@ function store() {
   const s = JSON.stringify(save);
   try { localStorage.setItem(KEY, s); } catch (e) { }
   if (BR) try { BR.storage.set(KEY, s).catch(() => { }); } catch (e) { }
+}
+
+// ---------------------------------------------------------------- задания на день: 3 штуки, меняются в полночь по местному времени
+const MDEF = { kills: [3, 5, 8], berries: [100, 200, 300], gold: [5, 8, 12], rounds: [3, 4, 5], top3: [1, 2, 3], size: [40, 60, 80], win: [1] };
+const MAXED = { size: 1 };                                  // прогресс = лучший результат, а не сумма
+const dayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+function daily() {
+  const day = dayKey();
+  if (!save.daily || save.daily.day !== day) {
+    let seed = 0; for (const ch of day) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const r = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    const kinds = Object.keys(MDEF).sort((a, b) => a < b ? -1 : 1), list = [];
+    while (list.length < 3) {
+      const k = kinds[(r() * kinds.length) | 0]; if (list.some(m => m.k === k)) continue;
+      const lv = (r() * MDEF[k].length) | 0;
+      list.push({ k, n: MDEF[k][lv], p: 0, c: 0, rw: k === "win" ? 120 : 50 + lv * 25 });
+    }
+    save.daily = { day, list };
+  }
+  return save.daily.list;
+}
+const claimable = () => daily().filter(m => m.p >= m.n && !m.c).length;
+function mission(k, v) {                                    // v — прибавка (или текущее значение для MAXED)
+  if (!world || world.mode !== "play") return;
+  for (const m of daily()) {
+    if (m.k !== k || m.p >= m.n) continue;
+    m.p = MAXED[k] ? max(m.p, v) : m.p + v;
+    if (m.p >= m.n) { m.p = m.n; if (ui === "hud") feed(t("mDone")); sfx.gold(); }
+  }
+}
+function claimMission(i, mult) {
+  const m = daily()[i]; if (!m || m.p < m.n || m.c) return;
+  m.c = 1; save.coins += m.rw * mult; store(); sfx.coin(); renderMissions();
 }
 
 // ---------------------------------------------------------------- скины: цвет, узор (0 нет, 1 пятна, 2 полосы, 3 два цвета), аксессуар (0 нет, 1 кепка, 2 рожки, 3 бант, 4 очки, 5 нимб, 6 корона-цветок)
@@ -124,7 +167,7 @@ const sfx = {
 };
 
 // ---------------------------------------------------------------- экраны и мелочи интерфейса
-const LAYERS = ["home", "shop", "hud", "dead", "result"];
+const LAYERS = ["home", "shop", "tasks", "hud", "dead", "result"];
 let ui = "home";
 function show(id) {
   for (const l of LAYERS) $(l).hidden = !(l === id || (l === "hud" && (id === "dead")));
@@ -132,6 +175,7 @@ function show(id) {
   syncPlaying();
   if (id === "home") renderHome();
   if (id === "shop") renderShop();
+  if (id === "tasks") renderMissions();
 }
 const toastEl = $("toast"); let toastT = 0;
 function toast(s) { toastEl.textContent = s; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 2400); }
@@ -150,9 +194,29 @@ function renderHome() {
   $("coinsH").textContent = save.coins;
   $("bestH").textContent = save.best ? t("best", save.best) : "";
   $("bSound").innerHTML = save.sound ? ICON.sound : ICON.mute; $("bSound").classList.toggle("off", !save.sound);
+  $("bBig").hidden = !canReward();
+  const n = claimable(); $("mBadge").textContent = n; $("mBadge").hidden = !n;
   const c = $("meSkin"), g = c.getContext("2d"); g.clearRect(0, 0, 64, 64);
   drawBlob(g, 32, 34, 24, SKINS[save.skin], 0.6, 0.3, 0, 1);
 }
+function renderMissions() {
+  const L = daily();
+  $("mList").innerHTML = L.map((m, i) => {
+    const done = m.p >= m.n, pct = round(100 * m.p / m.n);
+    const act = m.c ? `<span class="mok">✓ ${t("claimed")}</span>`
+      : done ? `<button class="btn primary sm" data-c="${i}">${t("claim", m.rw)}</button>${canReward() ? `<button class="btn ad sm" data-x="${i}">▶ ×2</button>` : ""}`
+      : `<span class="mrw"><i class="coin"></i>${m.rw}</span>`;
+    return `<div class="mrow ${m.c ? "fin" : ""}"><div class="mtxt">${t("m_" + m.k, m.n)}<div class="mbar"><i style="width:${pct}%"></i></div><small>${m.p} / ${m.n}</small></div><div class="mact">${act}</div></div>`;
+  }).join("");
+  const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), left = max(0, mid - now);
+  $("mNext").textContent = t("newIn", (left / 36e5) | 0, ((left / 6e4) | 0) % 60);
+  $("coinsM").textContent = save.coins;
+}
+$("mList").addEventListener("click", e => {
+  const c = e.target.closest("[data-c]"), x = e.target.closest("[data-x]");
+  if (c) claimMission(+c.dataset.c, 1);
+  if (x) rewarded("m" + x.dataset.x);
+});
 function renderShop() {
   $("coinsS").textContent = save.coins;
   $("skins").innerHTML = SKINS.map((s, i) => {
@@ -287,7 +351,7 @@ function killFeed(e) {
   if (e.lastBy && world.t - e.lastAt < 4 && e.lastBy.alive && !e.lastBy.fall) {
     const k = e.lastBy; k.kills++;
     k.m = min(MAXM, k.m + e.m * 0.3); k.r = rad(k.m); k.peak = max(k.peak, k.m);
-    if (k === me) { feed(t("pushed", e.name)); sfx.kill(); vib([20, 40, 20]); }
+    if (k === me) { feed(t("pushed", e.name)); sfx.kill(); vib([20, 40, 20]); mission("kills", 1); mission("size", round(me.m)); }
     return k;
   }
   return null;
@@ -373,7 +437,7 @@ function step(dt) {
       if (hypot(o.x - e.x, o.y - e.y) < e.r + o.r * 0.5) {
         e.m = min(MAXM, e.m + o.v); e.r = rad(e.m); e.peak = max(e.peak, e.m);
         W_.orbs.splice(i, 1);
-        if (e === me) { o.gold ? sfx.gold() : sfx.eat(); }
+        if (e === me) { o.gold ? sfx.gold() : sfx.eat(); mission("berries", 1); if (o.gold) mission("gold", 1); mission("size", round(me.m)); }
         if (o.gold) burst(o.x, o.y, "#ffd23f", 8, 120, 4);
       }
     }
@@ -409,9 +473,10 @@ function syncPlaying() {
   const want = (ui === "hud") && !paused && !!world && world.mode === "play" && !world.over;
   if (want !== playing) { playing = want; msg(want ? "gameplay_started" : "gameplay_stopped"); }
 }
-function startRound() {
+function startRound(big) {
   audio();
   newWorld("play");
+  if (big) { me.m = me.peak = 35; me.r = rad(me.m); me.inv = 1.5; }
   $("ctrlhint").classList.remove("gone");
   setTimeout(() => $("ctrlhint").classList.add("gone"), 4500);
   show("hud");
@@ -444,6 +509,8 @@ function endRound(alive) {
   const gain = round(score / 3) + me.kills * 6 + (place === 1 ? 40 : place <= 3 ? 20 : 5);
   lastGain = gain;
   save.coins += gain; save.rounds++; if (place === 1 && alive) save.wins++;
+  mission("rounds", 1); if (place <= 3) mission("top3", 1); if (place === 1 && alive) mission("win", 1);
+  $("rMission").hidden = !claimable(); $("rMission").textContent = t("mClaim");
   const newBest = score > save.best; save.best = max(save.best, score);
   store();
   $("rTitle").textContent = place === 1 && alive ? t("win") : place <= 3 ? t("top3") : t("over");
@@ -475,6 +542,8 @@ function onRewarded(st) {
 }
 function grant(what) {
   if (what === "revive" && world && !world.over && !me.alive) revive();
+  if (what === "big" && ui === "home") startRound(true);
+  if (/^m\d$/.test(what) && ui === "tasks") claimMission(+what[1], 2);
   if (what === "double" && ui === "result") {
     save.coins += lastGain; store(); sfx.coin();
     $("rCoins").textContent = "+" + lastGain * 2; $("bDouble").disabled = true; $("bDouble").textContent = t("doubled");
@@ -740,25 +809,28 @@ $("bLang").onclick = () => {
   applyLang(); newWorld("demo"); renderHome();
 };
 $("bSound").onclick = () => { save.sound = !save.sound; store(); renderHome(); if (save.sound) { setExtMute(extMute); sfx.click(); } else if (ac) ac.suspend(); };
-$("bPlay").onclick = () => { sfx.click(); startRound(); };
+$("bPlay").onclick = () => { sfx.click(); startRound(false); };
 $("bShop").onclick = () => { sfx.click(); show("shop"); };
-$("sBack").innerHTML = ICON.back; $("bExit").innerHTML = ICON.exit;
+$("bBig").onclick = () => { sfx.click(); rewarded("big"); };
+$("bTasks").onclick = () => { sfx.click(); show("tasks"); };
+$("tBack").onclick = () => { sfx.click(); show("home"); };
+$("sBack").innerHTML = ICON.back; $("tBack").innerHTML = ICON.back; $("bExit").innerHTML = ICON.exit;
 $("sBack").onclick = () => { sfx.click(); show("home"); };
 $("bExit").onclick = () => appBack();
 $("bRevive").onclick = () => rewarded("revive");
 $("bFinish").onclick = () => endRound(false);
 $("bDouble").onclick = () => rewarded("double");
-$("bAgain").onclick = () => { interstitial(); startRound(); };
+$("bAgain").onclick = () => { interstitial(); startRound(false); };
 $("bHome").onclick = () => { interstitial(); newWorld("demo"); show("home"); };
 
 function appBack() {
-  if (ui === "shop") { show("home"); return true; }
+  if (ui === "shop" || ui === "tasks") { show("home"); return true; }
   if (ui === "hud" || ui === "dead") { newWorld("demo"); show("home"); return true; }
   if (ui === "result") { newWorld("demo"); show("home"); return true; }
   return false;
 }
 window.appBack = appBack;
-window.__bump = { get world() { return world; }, get me() { return me; }, save, drawBlob, SKINS, onRewarded, startRound, step: dt => step(dt), endRound };
+window.__bump = { get world() { return world; }, get me() { return me; }, save, daily, grant: w => grant(w), drawBlob, SKINS, onRewarded, startRound, step: dt => step(dt), endRound };
 
 // ---------------------------------------------------------------- запуск
 async function boot() {

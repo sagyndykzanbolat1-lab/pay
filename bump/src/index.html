@@ -64,6 +64,30 @@ h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow
 .skin.lock canvas{filter:grayscale(.15) brightness(.95)}
 .skin.poor .price{color:#b0423a}
 
+/* задания */
+#bTasks{position:relative}
+.tico{font-size:22px;line-height:1}
+.badge{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#ff4d4d;color:#fff;font:700 14px/26px var(--title);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.badge[hidden]{display:none}
+.row2 .btn{font-size:16px;padding:10px 10px;gap:8px}
+#tasks .card{max-width:480px;padding:18px 16px 14px}
+.mlist{display:flex;flex-direction:column;gap:10px;text-align:left}
+.mrow{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px}
+.mrow.fin{opacity:.6}
+.mtxt{flex:1;font-weight:800;font-size:15px;line-height:1.25}
+.mtxt small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.mbar{height:10px;border-radius:5px;background:#f0e4cf;margin-top:7px;overflow:hidden}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb547,#ff7a3d);border-radius:5px}
+.mact{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}
+.btn.sm{min-height:38px;font-size:14px;padding:6px 12px;border-radius:12px;box-shadow:0 3px 0 var(--line);width:auto}
+.btn.primary.sm{box-shadow:0 3px 0 #c84e16}.btn.ad.sm{box-shadow:0 3px 0 #c7900a}
+.mrw{display:flex;align-items:center;gap:5px;font:700 16px/1 var(--title)}
+.mok{color:var(--ok);font-weight:800}
+.mnext{margin:12px 0 0;color:var(--muted);font-size:13px}
+.rmis{margin:-4px 0 14px;color:var(--ok);font-weight:800;font-size:15px}
+.rmis[hidden]{display:none}
+.btn[hidden]{display:none}
+
 /* экран игры */
 #hud{justify-content:flex-start;align-items:stretch;pointer-events:none}
 #hud>*{pointer-events:none}
@@ -120,7 +144,11 @@ h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow
     <p class="tag" data-t="tagline"></p>
     <div class="stack">
       <button class="btn primary" id="bPlay"><span data-t="play">Играть</span></button>
-      <button class="btn" id="bShop"><canvas id="meSkin" width="64" height="64" style="width:32px;height:32px"></canvas><span data-t="skins">Скины</span></button>
+      <button class="btn ad" id="bBig" data-t="big" hidden></button>
+      <div class="row2">
+        <button class="btn" id="bShop"><canvas id="meSkin" width="64" height="64" style="width:32px;height:32px"></canvas><span data-t="skins">Скины</span></button>
+        <button class="btn" id="bTasks"><span class="tico">🎯</span><span data-t="missions">Задания</span><b class="badge" id="mBadge" hidden>0</b></button>
+      </div>
     </div>
     <div class="best" id="bestH"></div>
   </div>
@@ -130,6 +158,14 @@ h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow
   <div class="card">
     <div class="shophead"><button class="icon" id="sBack" data-ta="back"></button><h2 data-t="skins">Скины</h2><span class="pill"><i class="coin"></i><b id="coinsS">0</b></span></div>
     <div class="skins" id="skins"></div>
+  </div>
+</section>
+
+<section id="tasks" class="layer" hidden>
+  <div class="card">
+    <div class="shophead"><button class="icon" id="tBack" data-ta="back"></button><h2 data-t="daily">Задания на день</h2><span class="pill"><i class="coin"></i><b id="coinsM">0</b></span></div>
+    <div class="mlist" id="mList"></div>
+    <p class="mnext" id="mNext"></p>
   </div>
 </section>
 
@@ -165,6 +201,7 @@ h1{margin:0;font:700 clamp(40px,12vw,58px)/1 var(--title);color:#fff;text-shadow
       <div><b id="rBest">0</b><span data-t="bestS">Рекорд</span></div>
     </div>
     <div class="gain"><i class="coin" style="width:26px;height:26px"></i><span id="rCoins">+0</span></div>
+    <p class="rmis" id="rMission" hidden></p>
     <div class="stack">
       <button class="btn ad" id="bDouble"></button>
       <button class="btn primary" id="bAgain" data-t="again">Ещё раунд</button>
