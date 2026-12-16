@@ -21,7 +21,8 @@ console.log(name + "/dist/index.html", (html.length / 1024).toFixed(0) + " KB");
 const web = path.join(G, "dist-web");
 fs.rmSync(web, { recursive: true, force: true }); fs.mkdirSync(web, { recursive: true });
 fs.writeFileSync(path.join(web, "index.html"), html.replace("<head>", '<head>\n<script src="./playgama-bridge.js"></script>'));
-for (const f of ["playgama-bridge.js", "playgama-bridge-config.json"]) fs.copyFileSync(path.join(KIT, f), path.join(web, f));
+// файл из games/<игра>/web/ важнее общего из kit/
+for (const f of ["playgama-bridge.js", "playgama-bridge-config.json"]) { const own = path.join(G, "web", f); fs.copyFileSync(fs.existsSync(own) ? own : path.join(KIT, f), path.join(web, f)); }
 const zip = path.join(G, "release", name + "-web.zip");
 fs.mkdirSync(path.dirname(zip), { recursive: true }); fs.rmSync(zip, { force: true });
 execSync(`zip -q -X -r "${zip}" index.html playgama-bridge.js playgama-bridge-config.json`, { cwd: web });
