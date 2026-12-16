@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Puff Slide: 99 Berry Puzzles</title>
+<meta name="theme-color" content="#bfe6ff">
+<style>
+/*FONTS*/
+:root{--ink:#27304f;--muted:#6b7596;--card:#ffffff;--line:#dfe6f5;--pink:#ff6fa5;--pink2:#e0457f;--blue:#3fa9ff;--blue2:#1f7fd6;--gold:#ffc93d;--gold2:#e19c00;--green:#3ccf7a;--green2:#1f9f56;
+  --title:"Unbounded","Arial Black",system-ui,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#bfe6ff}
+body{font:700 16px/1.35 var(--body);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));pointer-events:none}
+.layer[hidden]{display:none}
+.layer>*{pointer-events:auto}
+.dim{background:rgba(30,40,80,.42)}
+.card{width:100%;max-width:380px;background:var(--card);border-radius:30px;padding:22px 20px 20px;box-shadow:0 10px 0 rgba(30,50,110,.25),0 22px 50px rgba(30,50,110,.3);text-align:center;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;padding:10px 18px;border-radius:22px;background:#fff;border:3px solid var(--line);font:800 20px var(--body);color:var(--ink);box-shadow:0 6px 0 #c6d2ec;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c6d2ec}
+.btn.pink{background:var(--pink);border-color:var(--pink2);color:#fff;box-shadow:0 6px 0 var(--pink2)}
+.btn.blue{background:var(--blue);border-color:var(--blue2);color:#fff;box-shadow:0 6px 0 var(--blue2)}
+.btn.green{background:var(--green);border-color:var(--green2);color:#fff;box-shadow:0 6px 0 var(--green2)}
+.btn.pink:active,.btn.blue:active,.btn.green:active{box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn svg{width:28px;height:28px;flex:none}
+.stack{display:flex;flex-direction:column;gap:14px;width:100%}
+.row{display:flex;gap:12px;width:100%}
+.row>.btn{flex:1}
+/* круглые кнопки-иконки */
+.ib{width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #b9c7e6,0 8px 18px rgba(30,50,110,.18);flex:none;transition:transform .08s}
+.ib:active{transform:translateY(3px);box-shadow:0 2px 0 #b9c7e6}
+.ib svg{width:30px;height:30px}
+.ib.off{opacity:.55}
+.ib.glow{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 5px 0 #b9c7e6,0 0 0 8px rgba(255,201,61,.55)}}
+/* титул */
+#title{justify-content:space-between}
+.logo{margin-top:6vh;text-align:center;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-1.5deg)}}
+.logo b{display:block;font:700 clamp(54px,17vw,96px)/.9 var(--title);color:#fff;letter-spacing:.01em;text-shadow:0 6px 0 var(--pink2),0 10px 24px rgba(224,69,127,.45);-webkit-text-stroke:3px var(--pink2);paint-order:stroke fill}
+.logo b+b{color:var(--gold);-webkit-text-stroke-color:#c47a00;text-shadow:0 6px 0 #c47a00,0 10px 24px rgba(196,122,0,.4)}
+.logo i{display:inline-block;margin-top:12px;padding:6px 16px;border-radius:99px;background:#fff;color:var(--blue2);font:800 17px var(--body);font-style:normal;box-shadow:0 4px 0 #b9c7e6}
+.tbot{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.tbot .btn.pink{min-height:76px;font-size:28px;border-radius:28px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.tools{display:flex;gap:14px;justify-content:center}
+.starsum{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.92);font:800 18px var(--body);box-shadow:0 4px 0 rgba(30,50,110,.18)}
+.starsum svg{width:22px;height:22px}
+/* карта уровней */
+#map{justify-content:flex-start;padding-left:0;padding-right:0}
+.mtop{width:100%;max-width:560px;display:flex;align-items:center;gap:12px;padding:0 14px 10px}
+.mtop .starsum{margin-left:auto}
+.mtop h2{margin:0;font:700 22px var(--title);color:#fff;text-shadow:0 3px 0 rgba(30,50,110,.35)}
+#mapList{flex:1;width:100%;max-width:560px;overflow-y:auto;padding:4px 14px 30px;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#mapList::-webkit-scrollbar{display:none}
+.world{margin:0 0 18px;padding:14px 12px 16px;border-radius:26px;background:rgba(255,255,255,.88);box-shadow:0 6px 0 rgba(30,50,110,.16)}
+.world h3{margin:0 0 10px 4px;display:flex;align-items:center;gap:10px;font:700 17px var(--title)}
+.world h3 small svg{width:16px;height:16px}
+.world h3 small{display:inline-flex;align-items:center;gap:4px;font:800 13px var(--body);color:var(--muted);margin-left:auto;margin-right:4px}
+.world h3 .dot{width:26px;height:26px;border-radius:50%;flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:10px}
+.lv{position:relative;aspect-ratio:1;border-radius:18px;font:800 19px var(--body);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2);display:grid;place-items:center;padding-bottom:8px}
+.lv:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.lv .st{position:absolute;bottom:4px;left:0;right:0;display:flex;justify-content:center;gap:1px}
+.lv .st svg{width:13px;height:13px}
+.lv.lock{background:#d9e1f1!important;color:#9aa6c4;box-shadow:0 5px 0 #b9c4dd}
+.lv.lock svg.lk{width:22px;height:22px}
+.lv.cur{animation:pulse 1.2s ease-in-out infinite;outline:4px solid #fff;outline-offset:-2px}
+/* HUD */
+#hud{justify-content:flex-start;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.hrow{width:100%;max-width:640px;display:flex;align-items:center;gap:10px}
+.hmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.hlv{padding:5px 16px;border-radius:99px;background:#fff;font:700 16px var(--title);box-shadow:0 4px 0 #b9c7e6;white-space:nowrap}
+.hinfo{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.9);font:800 15px var(--body);box-shadow:0 3px 0 rgba(30,50,110,.16);white-space:nowrap}
+.chip svg{width:18px;height:18px}
+.hbot{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;pointer-events:none}
+.hbot>*{pointer-events:auto}
+#swipe{position:fixed;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:#fff;font:800 18px var(--body);box-shadow:0 5px 0 #b9c7e6;pointer-events:none;white-space:nowrap}
+#swipe[hidden]{display:none}
+/* победа */
+#win .card h2{margin:4px 0 2px;font:700 30px var(--title);color:var(--pink2)}
+.bigstars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:6px 0 4px;height:84px}
+.bigstars svg{width:64px;height:64px;transform:scale(0);filter:drop-shadow(0 4px 0 rgba(0,0,0,.12))}
+.bigstars svg:nth-child(2){width:80px;height:80px}
+.bigstars svg.on{animation:starIn .45s cubic-bezier(.3,1.8,.5,1) forwards}
+@keyframes starIn{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1) rotate(0)}}
+.wsub{color:var(--muted);margin:0 0 16px;font-size:16px}
+.newhat{margin:-6px 0 14px;padding:8px 12px;border-radius:16px;background:#fff6d6;color:#8a5a00;font-size:15px}
+.newhat[hidden]{display:none}
+/* гардероб */
+#ward .card{max-width:420px}
+#ward h2{margin:0 0 4px;font:700 24px var(--title)}
+.hats{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin:14px 0 16px}
+.hat{border-radius:20px;background:#f2f6ff;border:3px solid transparent;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font:800 13px var(--body)}
+.hat canvas{width:72px;height:72px}
+.hat.sel{border-color:var(--pink);background:#fff0f6}
+.hat.lock{opacity:.55}
+.hat span{display:inline-flex;align-items:center;gap:3px}
+.hat span svg{width:14px;height:14px}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);padding:12px 22px;border-radius:99px;background:#fff;font:800 22px var(--body);box-shadow:0 6px 0 #b9c7e6;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#pauseCard .card h2{margin:0 0 14px;font:700 26px var(--title)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7L1.9 9.2l7-1z" fill="#ffc93d" stroke="#e19c00" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star0" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7L1.9 9.2l7-1z" fill="#e3e9f6" stroke="#c3cde3" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h4.5v-5h3v5H18V9.5" fill="none" stroke="#3fa9ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4.5 11H14a6 6 0 010 12h-2" fill="none" stroke="#ff6fa5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -2)"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.4-5.7M20 4v5h-5" fill="none" stroke="#3ccf7a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" fill="#ffe27a" stroke="#e19c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="#9b6bff" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="#9b6bff"/><circle cx="17.5" cy="16" r="3" fill="#9b6bff"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="#3fa9ff" stroke="#3fa9ff" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="#3fa9ff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M4 18h16M6.5 18c0-6 2-11 5.5-11s5.5 5 5.5 11" fill="#ff6fa5" stroke="#e0457f" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="5" r="2.5" fill="#ffc93d" stroke="#e19c00" stroke-width="1.6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2" fill="#3fa9ff"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2" fill="#ff6fa5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2" fill="#3ccf7a"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" fill="#ffc93d"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="#aab6d3"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="#aab6d3" stroke-width="2.6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#3fa9ff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#3fa9ff"/></symbol>
+  <symbol id="i-berry" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5" fill="#ff4f7b"/><circle cx="9.5" cy="11.5" r="2" fill="#fff" opacity=".7"/><path d="M12 6.5c-1-2-3-3-5-2.5 1.5 1.5 3 2.5 5 2.5zm0 0c1.2-2 3.2-2.8 5-2.3-1.4 1.5-3 2.3-5 2.3z" fill="#3ccf7a"/></symbol>
+  <symbol id="i-foot" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="6" ry="7" fill="#3fa9ff"/><circle cx="7" cy="5.5" r="2" fill="#3fa9ff"/><circle cx="12" cy="4" r="2" fill="#3fa9ff"/><circle cx="17" cy="5.5" r="2" fill="#3fa9ff"/></symbol>
+</svg>
+
+<!-- титульный экран -->
+<section class="layer" id="title">
+  <div class="logo"><b>Puff</b><b>Slide</b><i>99 berry puzzles</i></div>
+  <div class="tbot">
+    <span class="starsum"><svg><use href="#i-star"/></svg><span id="tStars">0</span> / 297</span>
+    <button class="btn pink" id="bPlay"><svg><use href="#i-play"/></svg><span id="bPlayT">Play</span></button>
+    <div class="tools">
+      <button class="ib" id="bLevels" aria-label="Levels"><svg><use href="#i-map"/></svg></button>
+      <button class="ib" id="bWard" aria-label="Hats"><svg><use href="#i-hat"/></svg></button>
+      <button class="ib" id="bMusic" aria-label="Music"><svg><use href="#i-note"/></svg></button>
+      <button class="ib" id="bSound" aria-label="Sound"><svg><use href="#i-snd"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- карта -->
+<section class="layer" id="map" hidden>
+  <div class="mtop"><button class="ib" id="mBack" aria-label="Back"><svg><use href="#i-home"/></svg></button><h2>Levels</h2>
+    <span class="starsum"><svg><use href="#i-star"/></svg><span id="mStars">0</span></span></div>
+  <div id="mapList"></div>
+</section>
+
+<!-- игра -->
+<section class="layer" id="hud" hidden>
+  <div class="hrow">
+    <button class="ib" id="hPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    <div class="hmid"><span class="hlv" id="hLv">Level 1</span>
+      <div class="hinfo"><span class="chip"><svg><use href="#i-berry"/></svg><span id="hBer">0</span></span>
+        <span class="chip"><svg><use href="#i-foot"/></svg><span id="hMov">0</span></span>
+        <span class="chip" id="hParC"><svg><use href="#i-star"/></svg><span id="hPar">0</span></span></div></div>
+    <button class="ib" id="hHint" aria-label="Hint"><svg><use href="#i-bulb"/></svg></button>
+  </div>
+  <div class="hbot">
+    <button class="ib" id="hUndo" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
+    <button class="ib" id="hRestart" aria-label="Restart"><svg><use href="#i-redo"/></svg></button>
+  </div>
+  <div id="swipe" hidden>👆 Swipe to slide!</div>
+</section>
+
+<!-- пауза -->
+<section class="layer dim" id="pauseCard" hidden>
+  <div class="card"><h2>Paused</h2>
+    <div class="stack">
+      <button class="btn pink" id="pResume"><svg><use href="#i-play"/></svg>Play</button>
+      <div class="row"><button class="btn" id="pMusic"><svg><use href="#i-note"/></svg></button><button class="btn" id="pSound"><svg><use href="#i-snd"/></svg></button></div>
+      <button class="btn" id="pLevels"><svg><use href="#i-map"/></svg>Levels</button>
+    </div></div>
+</section>
+
+<!-- победа -->
+<section class="layer dim" id="win" hidden>
+  <div class="card">
+    <div class="bigstars" id="wStars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div>
+    <h2 id="wTitle">Yummy!</h2>
+    <p class="wsub" id="wSub">All berries in 5 moves</p>
+    <p class="newhat" id="wHat" hidden>🎩 New hat unlocked!</p>
+    <div class="stack">
+      <button class="btn pink" id="wNext"><svg><use href="#i-play"/></svg>Next</button>
+      <div class="row"><button class="btn" id="wRetry"><svg><use href="#i-redo"/></svg></button><button class="btn" id="wLevels"><svg><use href="#i-map"/></svg></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- гардероб -->
+<section class="layer dim" id="ward" hidden>
+  <div class="card"><h2>Puff's Hats</h2><div style="color:var(--muted);font-size:15px">Collect stars to unlock!</div>
+    <div class="hats" id="hats"></div>
+    <button class="btn blue" id="wdBack">OK</button></div>
+</section>
+
+<div id="toast"></div>
+<script>/*KIT*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>
