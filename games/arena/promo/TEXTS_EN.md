@@ -22,6 +22,7 @@ Sand & Steel is a hard but fair 3D dueling game. Button mashing will not save yo
 • Watch the glowing weapons: red attacks cannot be blocked, you must dodge them
 • Stamina system: every swing, block and dodge costs stamina
 • The crowd reacts to every hit, parry and victory
+• Epic soundtrack with war drums and fanfares
 • Buy upgrades in the Armory: sharper blade, armor, iron shield, endurance
 • Endless mode after you defeat the Emperor's Champion
 • Full 3D graphics, works on desktop and mobile, progress is saved

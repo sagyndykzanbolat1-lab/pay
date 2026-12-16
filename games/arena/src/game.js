@@ -14,7 +14,7 @@ const PARRY = 0.2;                       // окно парирования по
 
 // ---------------------------------------------------------------- сохранение
 const KEY = "sand-steel-v1";
-let save = { gold: 0, level: 0, best: 0, sound: true, wins: 0, fights: 0, up: { sword: 0, shield: 0, armor: 0, stam: 0 } };
+let save = { gold: 0, level: 0, best: 0, sound: true, music: true, wins: 0, fights: 0, up: { sword: 0, shield: 0, armor: 0, stam: 0 } };
 const persist = () => Kit.store(KEY, save);
 const UPS = [
   { k: "sword", ico: "🗡️", name: "Sharper Blade", desc: "+12% damage" },
@@ -604,7 +604,7 @@ const sfx = {
   horn() { Kit.tone(196, .9, .09, "sawtooth"); Kit.tone(294, .9, .07, "sawtooth", null, .02); Kit.tone(392, 1.2, .06, "sawtooth", null, .45); Kit.tone(294, 1.2, .07, "sawtooth", null, .45); },
   coin() { Kit.tone(988, .1, .12, "square"); Kit.tone(1319, .25, .1, "square", null, .08); },
   click() { Kit.tone(660, .06, .08, "triangle"); },
-  roar(v) { Kit.noise(1.6, .3 * v, 650, .45); Kit.noise(1.3, .2 * v, 1300, .6, .1); },
+  roar(v) { Kit.noise(1.4, .14 * v, 600, .5); Kit.noise(1.1, .07 * v, 1100, .7, .1); },
   drum(v) { Kit.tone(75, .25, .3 * v, "sine", 42); Kit.noise(.08, .12 * v, 180, 1); },
   gasp() { Kit.noise(.9, .18, 900, .8); },
 };
@@ -623,6 +623,86 @@ function crowdAudio() {
   } catch (e) { }
 }
 
+
+// ---------------------------------------------------------------- музыка (синтез в реальном времени)
+// ре минор: Dm – Bb – C – A. В меню арфа и струнные, в бою добавляются барабаны и труба с мелодией.
+const mf = m => 440 * pow(2, (m - 69) / 12);
+const CHORDS = [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]];       // Dm Bb C A (3-я октава)
+const MEL = [[0, 74, 1.5], [1.5, 72, .5], [2, 70, 1], [3, 69, 1], [4, 70, 1.5], [5.5, 69, .5], [6, 67, 1], [7, 65, 1],
+  [8, 67, 1], [9, 69, 1], [10, 72, 1], [11, 70, .5], [11.5, 69, .5], [12, 73, 2], [14, 69, 2],
+  [16, 69, 1], [17, 74, 1], [18, 76, 1], [19, 77, 1], [20, 77, 1.5], [21.5, 76, .5], [22, 74, 2],
+  [24, 72, 1], [25, 74, 1], [26, 76, 1], [27, 72, 1], [28, 73, 3], [31, 69, 1]];
+const music = { on: false, beat: 0, next: 0, bpm: 96, fight: 0, fightT: 0, out: null, rev: null };
+function musicInit() {
+  const a = Kit.audio(); if (!a || music.out) return a;
+  try {
+    const out = a.createGain(); out.gain.value = .0001; out.connect(a.destination);
+    // простой ревёрб из сгенерированного «зала»
+    const len = a.sampleRate * 2.2, ir = a.createBuffer(2, len, a.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (rnd() * 2 - 1) * pow(1 - i / len, 3); }
+    const rev = a.createConvolver(); rev.buffer = ir; const rg = a.createGain(); rg.gain.value = .35; rev.connect(rg).connect(out);
+    music.out = out; music.rev = rev; music.next = a.currentTime + .1;
+  } catch (e) { }
+  return a;
+}
+function mNote(a, t, f, dur, vol, type, opts) {
+  const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (opts && opts.det) o.detune.value = opts.det;
+  if (opts && opts.vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 5; lg.gain.value = f * .006; l.connect(lg).connect(o.frequency); l.start(t + .15); l.stop(t + dur + .3); }
+  let node = o;
+  if (opts && opts.lp) { const fl = a.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.setValueAtTime(opts.lp, t); if (opts.lp2) fl.frequency.linearRampToValueAtTime(opts.lp2, t + min(dur, .25)); fl.Q.value = 1; o.connect(fl); node = fl; }
+  const at = (opts && opts.at) || .01, rel = (opts && opts.rel) || .1;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + at);
+  if (opts && opts.pluck) g.gain.exponentialRampToValueAtTime(.0001, t + dur); else { g.gain.setValueAtTime(vol, t + max(at, dur - rel)); g.gain.linearRampToValueAtTime(.0001, t + dur + rel); }
+  node.connect(g); g.connect(music.out); g.connect(music.rev);
+  o.start(t); o.stop(t + dur + rel + .05);
+}
+function mDrum(a, t, f, vol, noiseVol) {
+  const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .3);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .45); o.connect(g).connect(music.out); o.start(t); o.stop(t + .5);
+  if (noiseVol) Kit.noise(.12, noiseVol * (save.music ? 1 : 0), 250, .8, t - a.currentTime);
+}
+function musicTick() {
+  if (!save.music || !save.sound) { if (music.out) music.out.gain.setTargetAtTime(.0001, music.out.context.currentTime, .3); return; }
+  const a = musicInit(); if (!a || !music.out) return;
+  const fightOn = mode === "fight" || mode === "pause";
+  music.out.gain.setTargetAtTime(mode === "pause" ? .25 : .55, a.currentTime, .4);
+  const spb = 60 / music.bpm;
+  if (music.next < a.currentTime) music.next = a.currentTime + .05;
+  while (music.next < a.currentTime + .25) {
+    const t = music.next, b = music.beat, bar = floor(b / 4) % 8, bb = b % 4, ch = CHORDS[bar % 4];
+    const intense = fightOn && fight && !fight.over;
+    // струнные: аккорд на весь такт
+    if (bb === 0) for (const m of ch) { mNote(a, t, mf(m + 12), spb * 4, .035, "sawtooth", { lp: 1100, at: .5, rel: .6, det: -6 }); mNote(a, t, mf(m + 12), spb * 4, .03, "sawtooth", { lp: 1100, at: .5, rel: .6, det: 7 }); }
+    // бас
+    if (bb === 0 || (intense && bb === 2)) mNote(a, t, mf(ch[0] - 12), spb * (intense ? 1.8 : 3.6), .16, "triangle", { at: .02, rel: .2 });
+    // арфа: арпеджио восьмыми
+    for (let h = 0; h < 2; h++) { const seq = [0, 1, 2, 1], m = ch[seq[(bb * 2 + h) % 4]] + 24; if (!intense || (bb * 2 + h) % 2 === 0) mNote(a, t + h * spb / 2, mf(m), spb * 1.2, intense ? .04 : .07, "triangle", { pluck: 1 }); }
+    if (intense) {
+      // боевые барабаны
+      if (bb === 0) mDrum(a, t, 70, .5, .15);
+      if (bb === 2) mDrum(a, t, 70, .35, .1);
+      if (bb === 3) { mDrum(a, t, 110, .18); mDrum(a, t + spb / 2, 110, .22); }
+      if (bb === 1) mDrum(a, t + spb / 2, 140, .12);
+      // труба с мелодией
+      const pos = (b % 32);
+      for (const [s, m, l] of MEL) if (s >= pos && s < pos + 1) mNote(a, t + (s - pos) * spb, mf(m), l * spb * .95, .055, "sawtooth", { lp: 900, lp2: 2200, at: .04, rel: .12, vib: 1 });
+    } else if (mode === "menu" || mode === "shop") {
+      // в меню тихая флейта на второй половине
+      const pos = b % 32;
+      if (pos >= 16) for (const [s, m, l] of MEL) if (s >= pos && s < pos + 1) mNote(a, t + (s - pos) * spb, mf(m), l * spb, .04, "sine", { at: .08, rel: .2, vib: 1 });
+    }
+    music.beat++; music.next += spb;
+  }
+}
+function fanfare(win) {
+  if (!save.music || !save.sound) return;
+  const a = musicInit(); if (!a || !music.out) return;
+  const t = a.currentTime + .05;
+  const seq = win ? [[0, 62, .3], [.3, 69, .3], [.6, 74, .3], [.9, 78, .9], [1.8, 81, 1.4]] : [[0, 69, .5], [.5, 68, .5], [1, 67, .5], [1.5, 62, 1.6]];
+  for (const [s, m, l] of seq) { mNote(a, t + s, mf(m), l, .07, "sawtooth", { lp: 1200, lp2: 2600, at: .03, rel: .25, vib: 1 }); mNote(a, t + s, mf(m - 12), l, .05, "triangle", { at: .03, rel: .25 }); }
+  if (win) for (const m of [62, 66, 69]) mNote(a, t + 1.8, mf(m), 1.6, .04, "sawtooth", { lp: 1400, at: .2, rel: .6 });
+}
 // ---------------------------------------------------------------- состояние игры
 let mode = "boot", player = null, enemy = null, fight = null, lvl = 0;
 const cam = { x: 0, y: 6, z: -12, tx: 0, ty: 1.2, tz: 0, shake: 0, fov: 0 };
@@ -856,6 +936,7 @@ function knockOut(t, att) {
   fight.over = true; fight.win = !t.isP; fight.endT = 0; slowT = 1.3;
   fight.canRevive = t.isP && !fight.revived && Kit.canReward();
   excite = 1; sfx.roar(1.3);
+  fanfare(fight.win);
   if (fight.win) { callout("VICTORY!", t.spec.name + " yields", 2.6); setTimeout(() => { if (fight && fight.win && !fight.shown) petalRain(); }, 600); }
   else callout("You fall…", "", 2.2);
   Kit.setPlaying(false);
@@ -989,13 +1070,13 @@ function setMode(m) {
   if (m === "pause" || m === "down") $("hud").hidden = false;
   if (m === "menu") renderMenu();
   if (m === "shop") renderShop();
-  if (m === "pause") { $("pInfo").textContent = `Level ${lvl + 1}: ${enemy.spec.name}, ${enemy.spec.title}`; $("bPSound").textContent = "Sound: " + (save.sound ? "on" : "off"); }
+  if (m === "pause") { $("pInfo").textContent = `Level ${lvl + 1}: ${enemy.spec.name}, ${enemy.spec.title}`; $("bPSound").textContent = "Sound: " + (save.sound ? "on" : "off"); $("bPMusic").textContent = "Music: " + (save.music ? "on" : "off"); }
   keys.clear(); blockKey = blockMouse = blockTouch = false; joy.on = false; $("joy").hidden = true;
   Kit.setPlaying(m === "fight" && fight && !fight.over);
 }
 function renderMenu() {
   $("goldM").textContent = save.gold;
-  $("bSound").textContent = save.sound ? "🔊" : "🔇";
+  $("bSound").textContent = save.sound ? "🔊" : "🔇"; $("bMusic").style.opacity = save.music ? 1 : .45;
   const L = save.level;
   $("bFight").innerHTML = `Fight · Level ${L + 1}`;
   $("ladder").innerHTML = BOSSES.map((b, i) => `<i class="${i < L ? "done" : i === L % 8 && L < 8 ? "cur" : ""}" title="${b.name}">${i < L ? "✓" : i + 1}</i>`).join("") + (L >= 8 ? `<i class="cur">∞</i>` : "");
@@ -1102,10 +1183,12 @@ $("bFight").onclick = () => { sfx.click(); Kit.audio(); toIntro(); };
 $("bShop").onclick = () => { sfx.click(); setMode("shop"); };
 $("sBack").onclick = () => { sfx.click(); setMode(fight && fight.over && !fight.win ? "lose" : "menu"); };
 $("bSound").onclick = () => { save.sound = !save.sound; Kit.setSound(save.sound); persist(); renderMenu(); if (save.sound) { sfx.click(); crowdAudio(); } };
+const toggleMusic = () => { save.music = !save.music; persist(); renderMenu(); $("bPMusic").textContent = "Music: " + (save.music ? "on" : "off"); if (save.music) musicInit(); };
+$("bMusic").onclick = toggleMusic; $("bPMusic").onclick = toggleMusic;
 $("bPause").onclick = () => { if (mode === "fight") setMode("pause"); };
 $("bPause").style.pointerEvents = "auto";
 $("bResume").onclick = () => setMode("fight");
-$("bPSound").onclick = () => { save.sound = !save.sound; Kit.setSound(save.sound); persist(); $("bPSound").textContent = "Sound: " + (save.sound ? "on" : "off"); };
+$("bPSound").onclick = () => { save.sound = !save.sound; Kit.setSound(save.sound); persist(); $("bPSound").textContent = "Sound: " + (save.sound ? "on" : "off"); $("bPMusic").textContent = "Music: " + (save.music ? "on" : "off"); };
 $("bQuit").onclick = () => { fight = null; setMenuScene(); setMode("menu"); };
 $("bRevive").onclick = () => {
   $("bRevive").disabled = true;
@@ -1156,7 +1239,7 @@ function makeEmperor() {
 }
 
 // ---------------------------------------------------------------- главный цикл
-let last = 0, acc = 0, tm = 0;
+let last = 0, acc = 0, tm = 0, musT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   let dt = (t - last) / 1000; last = t; if (dt > .1) dt = .1;
@@ -1169,7 +1252,6 @@ function frame(t) {
     while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; }
     if ((hudT -= dt) <= 0) { hudT = .05; updHud(); }
     // барабаны боя
-    if ((drumT -= dt) <= 0) { drumT = .34; drumN++; if (!fight.over) sfx.drum(drumN % 4 === 0 ? 1 : drumN % 2 ? .35 : .6); }
   } else if (mode === "intro") {
     fight.introT += dt; if (fight.introT > 3.4) startFight();
   } else if (fight && (mode === "win" || mode === "lose" || mode === "down")) {
@@ -1182,7 +1264,8 @@ function frame(t) {
   for (const b of braziers) if (rnd() < .7) fire.emit(b.x + (rnd() - .5) * .5, b.y, b.z + (rnd() - .5) * .5, (rnd() - .5) * .3, 1.2 + rnd(), (rnd() - .5) * .3, .5 + rnd() * .4, .35 + rnd() * .3, rnd() < .5 ? 0xff8a2a : 0xffc04a, -1, 1);
   for (const f of flags) f.rotation.z = sin(tm * 3 + f.userData.flag) * .08;
   crowdU.uT.value = tm; crowdU.uEx.value += ((mode === "menu" ? .25 : excite) - crowdU.uEx.value) * min(1, dt * 3);
-  if (crowdAmb) { const g = save.sound ? .05 + crowdU.uEx.value * .16 : 0; crowdAmb.g.gain.setTargetAtTime(g, crowdAmb.a.currentTime, .3); crowdAmb.f.frequency.setTargetAtTime(450 + crowdU.uEx.value * 400, crowdAmb.a.currentTime, .3); }
+  if (crowdAmb) { const g = save.sound ? .012 + crowdU.uEx.value * .05 : 0; crowdAmb.g.gain.setTargetAtTime(g, crowdAmb.a.currentTime, .3); crowdAmb.f.frequency.setTargetAtTime(380 + crowdU.uEx.value * 250, crowdAmb.a.currentTime, .3); }
+  if ((musT -= dt) <= 0) { musT = .1; musicTick(); }
   updCamera(dt, tm);
   updPops(dt);
   renderer.render(scene, camera);
