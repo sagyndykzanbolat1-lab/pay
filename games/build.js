@@ -13,8 +13,14 @@ for (const f of fonts) {
   faces.push(`@font-face{font-family:"${f.fam}";font-weight:${f.fam === "Manrope" ? "500 800" : f.wt};font-display:swap;src:url(data:font/woff2;base64,${b64}) format("woff2");unicode-range:${f.range}}`);
 }
 const rd = f => fs.readFileSync(path.join(G, f), "utf8");
+// игры с import (например, 3D на three.js) собираются esbuild в один скрипт
+const gameCode = () => {
+  const src = rd("src/game.js");
+  if (!/^import /m.test(src)) return src;
+  return require("esbuild").buildSync({ entryPoints: [path.join(G, "src/game.js")], bundle: true, minify: true, format: "iife", target: "es2020", write: false, legalComments: "eof" }).outputFiles[0].text;
+};
 const html = rd("src/index.html").replace("/*FONTS*/", () => faces.join("\n"))
-  .replace("/*KIT*/", () => fs.readFileSync(path.join(KIT, "kit.js"), "utf8")).replace("/*GAME*/", () => rd("src/game.js"));
+  .replace("/*KIT*/", () => fs.readFileSync(path.join(KIT, "kit.js"), "utf8")).replace("/*GAME*/", () => gameCode().replace(/<\/script/gi, "<\\/script"));
 fs.mkdirSync(path.join(G, "dist"), { recursive: true });
 fs.writeFileSync(path.join(G, "dist/index.html"), html);
 console.log(name + "/dist/index.html", (html.length / 1024).toFixed(0) + " KB");

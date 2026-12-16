@@ -1,0 +1,9 @@
+{
+  "name": "games",
+  "private": true,
+  "description": "Build tools for the web games: node build.js <game>",
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}
