@@ -704,7 +704,7 @@ function moveInput() {
   const fx = enemy.x - player.x, fz = enemy.z - player.z, fl = hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
   // вправо от взгляда камеры = (-uz, ux) в нашей системе (x вправо при взгляде на +z — отрицательный)
   const rx = -uz, rz = ux;
-  let mx = ux * iy - rx * ix, mz = uz * iy - rz * ix;
+  let mx = ux * iy + rx * ix, mz = uz * iy + rz * ix;
   const l = hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
   return [mx, mz];
 }
